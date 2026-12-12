@@ -608,6 +608,29 @@ final class NotchMusicService: ObservableObject {
         return actual == expected || actual.hasPrefix(expected + ".")
     }
 
+    /// Waits for a just-opened player to register with MediaRemote, then starts
+    /// it through the adapter. This does not need Accessibility: the adapter
+    /// already talks to the player that owns its playback session. `exhausted`
+    /// lets the caller fall back to the player's own Play menu.
+    func playWhenAvailable(bundleID: String, attempts: Int = 12, exhausted: (() -> Void)? = nil) {
+        if let playback, playback.track.appBundleIdentifier == bundleID, isPlaybackApplicationRunning(playback) {
+            if playback.isPlaying { return }
+            if canPerform(.toggle), send(.toggle) { return }
+        }
+        if let source = sources.first(where: { $0.bundleIdentifier == bundleID && $0.hasTrack }) {
+            if !sourceIsAutomatic || selectedSourcePID != source.pid {
+                selectSource(source.selection)
+            } else if let playback, playback.track.appBundleIdentifier == bundleID,
+                      canPerform(.toggle), send(.toggle) {
+                return
+            }
+        }
+        guard attempts > 0 else { exhausted?(); return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            self?.playWhenAvailable(bundleID: bundleID, attempts: attempts - 1, exhausted: exhausted)
+        }
+    }
+
     /// The player itself says it cannot skip this way, so the button is hidden.
     func lacksTrackSkipping(_ command: Command) -> Bool {
         guard let playback, playback.canSendCommandsDirectly else { return false }

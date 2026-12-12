@@ -103,12 +103,18 @@ enum NotchPreferredPlayer {
         guard let id = current(), let url = InstalledApps.url(for: id), Bundle(url: url)?.bundleIdentifier == id else { return false }
         if let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first, !app.isTerminated {
             app.activate()
-            startPlayback(bundleID: id, attempts: 4)
+            NotchMusicService.shared.playWhenAvailable(bundleID: id) {
+                startPlayback(bundleID: id, attempts: 4)
+            }
         } else {
             let configuration = NSWorkspace.OpenConfiguration()
             NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in
                 guard error == nil else { return }
-                DispatchQueue.main.async { startPlayback(bundleID: id, attempts: 12) }
+                DispatchQueue.main.async {
+                    NotchMusicService.shared.playWhenAvailable(bundleID: id) {
+                        startPlayback(bundleID: id, attempts: 4)
+                    }
+                }
             }
         }
         return true
