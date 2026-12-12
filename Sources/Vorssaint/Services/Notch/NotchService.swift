@@ -1641,7 +1641,9 @@ final class NotchService: ObservableObject {
         clipboardPinnedOnly = false
         hoverWork?.cancel(); hoverWork = nil
         if noticeExpanded { noticeWork?.cancel(); noticeWork = nil }
-        mutatePresentation(transitionContent: expanded || peeking || noticeExpanded ? .dismiss : .none) {
+        let closingContent = expanded || peeking || noticeExpanded
+        if closingContent { windowHost?.captureClosingSnapshot() }
+        mutatePresentation(transitionContent: closingContent ? .dismiss : .none) {
             if noticeExpanded { notice = nil; noticeExpanded = false }
             expanded = false
             openedByHover = false

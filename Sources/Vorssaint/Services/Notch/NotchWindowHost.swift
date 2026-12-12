@@ -268,6 +268,10 @@ final class NotchWindowHost: NSObject, CAAnimationDelegate {
         content.adoptEqualizerHeights(pose)
     }
 
+    func captureClosingSnapshot() {
+        canvas.captureClosingSnapshot()
+    }
+
     func hide(animated: Bool, transitionContent: NotchContentTransition = .dismiss) {
         guard isPresented else { return }
         let animate = animated && !relocationHidden && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -399,6 +403,15 @@ final class NotchWindowHost: NSObject, CAAnimationDelegate {
             ? canvas.carriedMotion(to: size, at: CACurrentMediaTime()) : nil
         let start = carried?.start ?? drawn
         let motion = carried?.frames() ?? NotchMotion.frames(from: start, to: size, steady: steady, offset: startOffset)
+        if transitionContent == .dismiss, !revealing {
+            if canAnimate, size.height < start.height {
+                canvas.showClosingSnapshot(duration: motion.duration)
+            } else {
+                canvas.discardClosingSnapshot()
+            }
+        } else if revealing || transitionContent != .none {
+            canvas.discardClosingSnapshot()
+        }
         let offsets = motion.keyTimes.map {
             $0 == 1 ? 0 : NotchMotion.offset(at: motion.duration * $0, from: start, to: size, start: startOffset, steady: steady)
         }
@@ -483,6 +496,7 @@ final class NotchWindowHost: NSObject, CAAnimationDelegate {
 
     private func settle() {
         let generation = animationGeneration
+        canvas.discardClosingSnapshot()
         let gutter: CGFloat = quickAccessConfiguration == nil ? 0 : NotchQuickAccessLayout.gutter
         let bottom = quickAccessBottomInset(for: targetSize, geometry: currentGeometry)
         // Leaving draws a closed height. Applied while the window is still up,
@@ -1265,6 +1279,9 @@ private final class NotchCanvas: NSView {
     var fileDropEnded: (() -> Void)?
     var pressedMouseButtons: () -> Int = { NSEvent.pressedMouseButtons }
     private var contentSize: CGSize
+    private var pendingClosingSnapshot: NSImage?
+    private var closingSnapshotView: NSImageView?
+    private var closingSnapshotWork: DispatchWorkItem?
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
 
@@ -1318,6 +1335,62 @@ private final class NotchCanvas: NSView {
     func setContentSize(_ size: CGSize) {
         contentSize = size
         needsLayout = true
+    }
+
+    /// Keeps the page the person is looking at through the closing motion.
+    /// The snapshot is taken before SwiftUI swaps to the collapsed content, so
+    /// the island no longer turns black first and then shrinks.
+    func captureClosingSnapshot() {
+        guard host.bounds.width > 1, host.bounds.height > 1,
+              let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+        discardClosingSnapshot()
+        host.cacheDisplay(in: host.bounds, to: rep)
+        let image = NSImage(size: host.bounds.size)
+        image.addRepresentation(rep)
+        pendingClosingSnapshot = image
+    }
+
+    func discardClosingSnapshot() {
+        pendingClosingSnapshot = nil
+        closingSnapshotWork?.cancel()
+        closingSnapshotWork = nil
+        closingSnapshotView?.removeFromSuperview()
+        closingSnapshotView = nil
+    }
+
+    /// Layers the snapshot over the collapsing island. The canvas itself is
+    /// masked by the animated silhouette, so the page is clipped by the shape
+    /// all the way down, then fades just before the island settles.
+    func showClosingSnapshot(duration: CFTimeInterval) {
+        guard let image = pendingClosingSnapshot else { return }
+        pendingClosingSnapshot = nil
+        closingSnapshotView?.removeFromSuperview()
+        let view = NSImageView(frame: host.frame)
+        view.image = image
+        view.imageScaling = .scaleAxesIndependently
+        view.wantsLayer = true
+        view.layer?.opacity = 1
+        addSubview(view, positioned: .above, relativeTo: host)
+        closingSnapshotView = view
+        let delay = min(0.12, max(0.06, duration * 0.4))
+        let fade = max(0.14, duration * 0.6)
+        let animation = CABasicAnimation(keyPath: "opacity")
+        animation.fromValue = 1
+        animation.toValue = 0
+        animation.beginTime = CACurrentMediaTime() + delay
+        animation.duration = fade
+        animation.timingFunction = CAMediaTimingFunction(name: .easeIn)
+        animation.fillMode = .both
+        animation.isRemovedOnCompletion = false
+        view.layer?.add(animation, forKey: "notch.closingSnapshot")
+        let work = DispatchWorkItem { [weak self, weak view] in
+            guard let self, self.closingSnapshotView === view else { return }
+            view?.removeFromSuperview()
+            self.closingSnapshotView = nil
+            self.closingSnapshotWork = nil
+        }
+        closingSnapshotWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay + fade + 0.04, execute: work)
     }
 
     func setActivationArea(_ rect: CGRect, title: String, willPress: @escaping () -> Void, activate: @escaping () -> Void) {
