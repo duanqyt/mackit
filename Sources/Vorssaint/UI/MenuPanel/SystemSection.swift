@@ -373,10 +373,11 @@ struct SystemSection: View {
             }
             if sysCPU, cpuAvailable {
                 usageRow(label: l10n.s.cpuLabel, fraction: monitor.snapshot.cpuUsage,
-                         kind: .cpu, editing: editing, visible: $sysCPU)
+                         kind: .cpu, tint: PanelMetricColor.monitorPrimary(for: colorScheme),
+                         editing: editing, visible: $sysCPU)
                 if graphCPU, monitor.snapshot.cpuHistory.count >= 2 {
                     Sparkline(values: monitor.snapshot.cpuHistory,
-                              color: .accentColor,
+                              color: PanelMetricColor.monitorPrimary(for: colorScheme),
                               maxValue: 1,
                               showsZeroBaseline: true)
                         .frame(height: 30)
@@ -411,10 +412,11 @@ struct SystemSection: View {
             }
             if sysGPU, gpuAvailable {
                 usageRow(label: l10n.s.gpuLabel, fraction: monitor.snapshot.gpuUsage,
-                         kind: .gpu, editing: editing, visible: $sysGPU)
+                         kind: .gpu, tint: PanelMetricColor.monitorGPU(for: colorScheme),
+                         editing: editing, visible: $sysGPU)
                 if graphGPU, monitor.snapshot.gpuHistory.count >= 2 {
                     Sparkline(values: monitor.snapshot.gpuHistory,
-                              color: PanelMetricColor.cyan(for: colorScheme),
+                              color: PanelMetricColor.monitorGPU(for: colorScheme),
                               maxValue: 1,
                               showsZeroBaseline: true)
                         .frame(height: 30)
@@ -461,17 +463,17 @@ struct SystemSection: View {
     }()
 
     private func usageRow(label: String, fraction: Double?, kind: BreakdownKind,
-                          editing: Bool, visible: Binding<Bool>) -> some View {
+                          tint: Color? = nil, editing: Bool, visible: Binding<Bool>) -> some View {
         Group {
             if editing {
-                usageRowContent(label: label, fraction: fraction, kind: kind, isInteractive: false) {
+                usageRowContent(label: label, fraction: fraction, kind: kind, tint: tint, isInteractive: false) {
                     PanelInlineHideButton(isVisible: visible)
                 }
             } else {
                 Button {
                     toggleBreakdown(kind)
                 } label: {
-                    usageRowContent(label: label, fraction: fraction, kind: kind, isInteractive: true) {
+                    usageRowContent(label: label, fraction: fraction, kind: kind, tint: tint, isInteractive: true) {
                         EmptyView()
                     }
                     .contentShape(Rectangle())
@@ -482,7 +484,8 @@ struct SystemSection: View {
     }
 
     private func usageRowContent<Trailing: View>(label: String, fraction: Double?,
-                                                 kind: BreakdownKind, isInteractive: Bool,
+                                                 kind: BreakdownKind, tint: Color?,
+                                                 isInteractive: Bool,
                                                  @ViewBuilder trailing: () -> Trailing) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "chevron.right")
@@ -496,7 +499,7 @@ struct SystemSection: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(width: 52, alignment: .leading)
-            UsageBar(fraction: fraction ?? 0)
+            UsageBar(fraction: fraction ?? 0, tint: tint)
             Text(fraction.map { String(format: "%.0f%%", locale: MetricFormat.locale, $0 * 100) } ?? "-")
                 .font(.system(size: 11, weight: .medium))
                 .monospacedDigit()
@@ -539,7 +542,8 @@ struct SystemSection: View {
                 let memoryHistory = MonitorMemoryMetric.current.history(in: monitor.snapshot)
                 if graphMemory, memoryHistory.count >= 2 {
                     Sparkline(values: memoryHistory,
-                              color: PanelMetricColor.mint(for: colorScheme),
+                              color: PanelMetricColor.monitorPressure(monitor.snapshot.memoryPressure,
+                                                                      for: colorScheme),
                               maxValue: 1,
                               showsZeroBaseline: true)
                         .frame(height: 30)
@@ -686,12 +690,7 @@ struct PressureIndicator: View {
     }
 
     private var color: Color {
-        switch pressure {
-        case .normal: return PanelMetricColor.green(for: colorScheme)
-        case .warning: return PanelMetricColor.yellow(for: colorScheme)
-        case .critical: return PanelMetricColor.red(for: colorScheme)
-        case .unknown: return .secondary
-        }
+        PanelMetricColor.monitorPressure(pressure, for: colorScheme)
     }
 
     private var label: String {

@@ -146,14 +146,14 @@ struct PowerSection: View {
         case .system:
             if pwrSystem, let watts = power?.systemWatts {
                 VStack(alignment: .leading, spacing: 6) {
-                    row(icon: "bolt.fill", color: PanelMetricColor.orange(for: colorScheme),
+                    row(icon: "bolt.fill", color: PanelMetricColor.monitorPrimary(for: colorScheme),
                         label: l10n.s.powerSystem, value: MetricFormat.watts(watts),
                         visible: $pwrSystem, editing: editing)
                     if showGraph, monitor.snapshot.systemPowerHistory.count >= 2 {
                         let peak = MetricFormat.graphCeiling(monitor.snapshot.systemPowerHistory.max() ?? 0,
                                                              unitStep: 1000)
                         Sparkline(values: monitor.snapshot.systemPowerHistory,
-                                  color: PanelMetricColor.orange(for: colorScheme),
+                                  color: PanelMetricColor.monitorPrimary(for: colorScheme),
                                   maxValue: peak,
                                   showsZeroBaseline: true)
                             .frame(height: 30)
@@ -260,7 +260,7 @@ struct PowerSection: View {
                 }
                 if graphBattery, monitor.snapshot.batteryHistory.count >= 2 {
                     Sparkline(values: monitor.snapshot.batteryHistory,
-                              color: PanelMetricColor.green(for: colorScheme),
+                              color: PanelMetricColor.monitorPressure(.normal, for: colorScheme),
                               maxValue: 1,
                               showsZeroBaseline: true)
                         .frame(height: 30)

@@ -251,12 +251,12 @@ struct DiskSection: View {
                     rateColumn(icon: "arrow.down",
                                label: l10n.s.diskRead,
                                value: disk.readBytesPerSec,
-                               color: .accentColor)
+                               color: PanelMetricColor.monitorPrimary(for: colorScheme))
                     Divider().frame(height: 28)
                     rateColumn(icon: "arrow.up",
                                label: l10n.s.diskWrite,
                                value: disk.writeBytesPerSec,
-                               color: PanelMetricColor.pink(for: colorScheme))
+                               color: PanelMetricColor.monitorSecondary(for: colorScheme))
                 }
                 if showGraph, monitor.snapshot.diskReadHistory.count >= 2 {
                     graph
@@ -280,9 +280,10 @@ struct DiskSection: View {
         let write = monitor.snapshot.diskWriteHistory
         let peak = MetricFormat.graphCeiling(max(read.max() ?? 0, write.max() ?? 0, 1), unitStep: 1024)
         return ZStack {
-            Sparkline(values: read, color: .accentColor, maxValue: peak, showsZeroBaseline: true)
+            Sparkline(values: read, color: PanelMetricColor.monitorPrimary(for: colorScheme),
+                      maxValue: peak, showsZeroBaseline: true)
             Sparkline(values: write,
-                      color: PanelMetricColor.pink(for: colorScheme),
+                      color: PanelMetricColor.monitorSecondary(for: colorScheme),
                       maxValue: peak,
                       fillOpacity: 0.08)
         }

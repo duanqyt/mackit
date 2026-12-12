@@ -44,6 +44,31 @@ enum PanelMetricColor {
     static func pink(for scheme: ColorScheme) -> Color {
         scheme == .light ? Color(red: 0.68, green: 0.06, blue: 0.34) : .pink
     }
+
+    /// Activity Monitor's graph palette: a cyan-blue primary series, red for
+    /// the second series (system CPU, writes, uploads), and the traffic-light
+    /// colors for memory pressure. Semantic system colors keep both
+    /// appearances on the same palette as the system app.
+    static func monitorPrimary(for _: ColorScheme) -> Color {
+        Color(nsColor: .systemTeal)
+    }
+
+    static func monitorSecondary(for _: ColorScheme) -> Color {
+        Color(nsColor: .systemRed)
+    }
+
+    static func monitorGPU(for _: ColorScheme) -> Color {
+        Color(nsColor: .systemBlue)
+    }
+
+    static func monitorPressure(_ pressure: MemoryPressure, for _: ColorScheme) -> Color {
+        switch pressure {
+        case .normal: return Color(nsColor: .systemGreen)
+        case .warning: return Color(nsColor: .systemYellow)
+        case .critical: return Color(nsColor: .systemRed)
+        case .unknown: return .secondary
+        }
+    }
 }
 
 private struct NotchPresentationKey: EnvironmentKey {

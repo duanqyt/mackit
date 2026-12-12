@@ -266,9 +266,10 @@ struct MetricDetailView: View {
             let peak = MetricFormat.networkGraphCeiling(max(down.max() ?? 0, up.max() ?? 0, 1),
                                                         inBits: inBits)
             ZStack {
-                Sparkline(values: down, color: .accentColor, maxValue: peak, showsZeroBaseline: true)
+                Sparkline(values: down, color: PanelMetricColor.monitorPrimary(for: colorScheme),
+                          maxValue: peak, showsZeroBaseline: true)
                 Sparkline(values: up,
-                          color: PanelMetricColor.green(for: colorScheme),
+                          color: PanelMetricColor.monitorSecondary(for: colorScheme),
                           maxValue: peak,
                           fillOpacity: 0.08)
             }
@@ -286,7 +287,7 @@ struct MetricDetailView: View {
             ZStack {
                 Sparkline(values: read, color: summaryColor, maxValue: peak, showsZeroBaseline: true)
                 Sparkline(values: write,
-                          color: PanelMetricColor.pink(for: colorScheme),
+                          color: PanelMetricColor.monitorSecondary(for: colorScheme),
                           maxValue: peak,
                           fillOpacity: 0.08)
             }
@@ -558,20 +559,16 @@ struct MetricDetailView: View {
 
     private var summaryColor: Color {
         switch kind {
-        case .cpu, .network:
-            return .accentColor
+        case .cpu, .network, .disk, .power:
+            return PanelMetricColor.monitorPrimary(for: colorScheme)
         case .gpu:
-            return PanelMetricColor.cyan(for: colorScheme)
+            return PanelMetricColor.monitorGPU(for: colorScheme)
         case .memory:
-            return PanelMetricColor.mint(for: colorScheme)
-        case .disk:
-            return PanelMetricColor.yellow(for: colorScheme)
+            return PanelMetricColor.monitorPressure(monitor.snapshot.memoryPressure, for: colorScheme)
         case .battery:
-            return PanelMetricColor.green(for: colorScheme)
-        case .power:
-            return PanelMetricColor.orange(for: colorScheme)
+            return PanelMetricColor.monitorPressure(.normal, for: colorScheme)
         case .fan, .connectedDevices:
-            return PanelMetricColor.cyan(for: colorScheme)
+            return PanelMetricColor.monitorPrimary(for: colorScheme)
         }
     }
 

@@ -183,12 +183,12 @@ struct NetworkSection: View {
                     rateColumn(icon: "arrow.down",
                                label: l10n.s.networkDownload,
                                value: monitor.snapshot.netDownBytesPerSec,
-                               color: .accentColor)
+                               color: PanelMetricColor.monitorPrimary(for: colorScheme))
                     Divider().frame(height: 28)
                     rateColumn(icon: "arrow.up",
                                label: l10n.s.networkUpload,
                                value: monitor.snapshot.netUpBytesPerSec,
-                               color: PanelMetricColor.green(for: colorScheme))
+                               color: PanelMetricColor.monitorSecondary(for: colorScheme))
                     speedUnitToggle
                 }
                 if showGraph, monitor.snapshot.netDownHistory.count >= 2 {
@@ -252,9 +252,10 @@ struct NetworkSection: View {
         let peak = MetricFormat.networkGraphCeiling(max(down.max() ?? 0, up.max() ?? 0, 1),
                                                     inBits: speedInBits)
         return ZStack {
-            Sparkline(values: down, color: .accentColor, maxValue: peak, showsZeroBaseline: true)
+            Sparkline(values: down, color: PanelMetricColor.monitorPrimary(for: colorScheme),
+                      maxValue: peak, showsZeroBaseline: true)
             Sparkline(values: up,
-                      color: PanelMetricColor.green(for: colorScheme),
+                      color: PanelMetricColor.monitorSecondary(for: colorScheme),
                       maxValue: peak,
                       fillOpacity: 0.08)
         }

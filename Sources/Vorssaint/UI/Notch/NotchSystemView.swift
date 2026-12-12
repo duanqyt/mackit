@@ -10,6 +10,7 @@ struct NotchSystemView: View {
     @ObservedObject private var l10n = L10n.shared
     @AppStorage(DefaultsKey.networkSpeedUnit) private var networkSpeedUnit = NetworkSpeedUnit.bytes
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     private struct Card: Identifiable {
         let kind: MetricDetailKind
@@ -18,6 +19,7 @@ struct NotchSystemView: View {
         let value: String?
         var detail: String? = nil
         var level: Double? = nil
+        var tint: Color? = nil
         /// Set when the reading itself is the news, so the meter says so
         /// without the person having to read the number.
         var wantsAttention = false
@@ -30,11 +32,13 @@ struct NotchSystemView: View {
         if AppFeature.monitorCPU.isAvailable {
             cards.append(Card(kind: .cpu, title: l10n.s.cpuLabel, symbol: "cpu",
                               value: percent(snapshot.cpuUsage), level: snapshot.cpuUsage,
+                              tint: PanelMetricColor.monitorPrimary(for: colorScheme),
                               wantsAttention: isBusy(snapshot.cpuUsage)))
         }
         if AppFeature.monitorGPU.isAvailable {
             cards.append(Card(kind: .gpu, title: l10n.s.gpuLabel, symbol: "rectangle.connected.to.line.below",
                               value: percent(snapshot.gpuUsage), level: snapshot.gpuUsage,
+                              tint: PanelMetricColor.monitorGPU(for: colorScheme),
                               wantsAttention: isBusy(snapshot.gpuUsage)))
         }
         if AppFeature.monitorMemory.isAvailable {
@@ -42,13 +46,18 @@ struct NotchSystemView: View {
                 snapshot.memoryTotal.flatMap { total in total > 0 ? Double(used) / Double(total) : nil }
             }
             cards.append(Card(kind: .memory, title: l10n.s.memorySection, symbol: "memorychip",
-                              value: percent(ratio), level: ratio, wantsAttention: isBusy(ratio)))
+                              value: percent(ratio), level: ratio,
+                              tint: PanelMetricColor.monitorPressure(snapshot.memoryPressure, for: colorScheme),
+                              wantsAttention: isBusy(ratio)))
         }
         if AppFeature.monitorPower.isAvailable, let power = snapshot.power, power.hasBattery {
             cards.append(Card(kind: .battery, title: l10n.s.batteryLabel,
                               symbol: power.externalConnected ? "battery.100percent.bolt" : "battery.100percent",
                               value: power.chargePercent.map { "\($0)%" },
                               level: power.chargePercent.map { Double($0) / 100 },
+                              tint: PanelMetricColor.monitorPressure(
+                                  !power.externalConnected && (power.chargePercent ?? 100) <= 20 ? .critical : .normal,
+                                  for: colorScheme),
                               wantsAttention: !power.externalConnected && (power.chargePercent ?? 100) <= 20))
         }
         if AppFeature.monitorNetwork.isAvailable {
@@ -64,6 +73,7 @@ struct NotchSystemView: View {
             cards.append(Card(kind: .disk, title: l10n.s.diskAvailable.localizedCapitalized, symbol: "internaldrive",
                               value: disk.map { MetricFormat.diskBytes($0.freeBytes) },
                               level: disk.map { 1 - $0.usedFraction },
+                              tint: PanelMetricColor.monitorPrimary(for: colorScheme),
                               wantsAttention: disk.map { 1 - $0.usedFraction < 0.1 } ?? false))
         }
         // The panel's power and fan sections, as cards opening the same details.
@@ -140,7 +150,8 @@ struct NotchSystemView: View {
                 if let detail = card.detail {
                     Text(detail).font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
                 } else if let level = card.level {
-                    NotchMeter(value: level, tint: card.wantsAttention ? .orange : .white)
+                    NotchMeter(value: level,
+                               tint: card.tint ?? (card.wantsAttention ? .orange : .white))
                 }
             }
             .padding(.horizontal, 12)

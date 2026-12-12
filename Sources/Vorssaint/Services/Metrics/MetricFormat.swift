@@ -424,14 +424,15 @@ enum MetricFormat {
 
     /// Smooths the GPU usage readout enough to hide one-sample compositor spikes
     /// from opening the menu panel, without hiding sustained load.
+    /// A light one-sample blend against a stray read, not a rate limit. The
+    /// previous +20-point clamp and slow decay made a real GPU drop take
+    /// seconds to show, which read as a wrong percentage beside Activity
+    /// Monitor. Three quarters of a fresh reading lands on the next tick.
     static func stabilizedGPUUsage(previous: Double?, current: Double) -> Double {
         let value = current.isFinite ? max(0, min(1, current)) : 0
         guard let previous, previous.isFinite else { return value }
         let baseline = max(0, min(1, previous))
-        if value > baseline {
-            return min(value, baseline + 0.20)
-        }
-        return baseline * 0.35 + value * 0.65
+        return baseline * 0.25 + value * 0.75
     }
 
     /// Temperature, stored internally as Celsius and formatted in the user's

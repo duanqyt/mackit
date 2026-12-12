@@ -151,7 +151,20 @@ struct MenuPanelView: View {
             return selectedMetric.monitorNeeds
         }
         switch activeSection {
-        case .system: return SystemMonitorPanelNeeds(system: true)
+        case .system:
+            return SystemMonitorPanelNeeds(system: true,
+                                           network: showNetwork,
+                                           disk: showDisk,
+                                           power: showPower,
+                                           powerCard: showPower,
+                                           cpu: showSystem,
+                                           gpu: showSystem,
+                                           memory: showSystem,
+                                           battery: showPower,
+                                           cpuTemperature: showSystem,
+                                           gpuTemperature: showSystem,
+                                           batteryTemperature: showPower,
+                                           fanSpeed: showFanControl)
         case .network: return SystemMonitorPanelNeeds(network: true)
         case .disk: return SystemMonitorPanelNeeds(disk: true)
         case .power: return SystemMonitorPanelNeeds(power: true, powerCard: true)
@@ -296,7 +309,7 @@ struct MenuPanelView: View {
         case .keepAwake: return 250
         case .brightness: return 140
         case .mixer: return 250
-        case .system: return 460
+        case .system: return 520
         case .network: return 190
         case .disk: return 360
         case .power: return 170
@@ -329,10 +342,9 @@ struct MenuPanelView: View {
         case .brightness: if showBrightness { BrightnessSection(collapsible: collapsible) }
         case .mixer: if showMixer { mixerOrPrioritySection(collapsible: collapsible) }
         case .system:
-            if showSystem {
-                SystemSection(collapsible: collapsible) {
-                    focusedSection = nil
-                    selectedMetric = .connectedDevices
+            if showSystem || showNetwork || showDisk || showPower || showFanControl {
+                MonitorDashboardSection(collapsible: collapsible) {
+                    selectedMetric = $0
                 }
             }
         case .network: if showNetwork { NetworkSection(collapsible: collapsible) }
