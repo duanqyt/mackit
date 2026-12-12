@@ -8,7 +8,8 @@ import AppKit
 enum NotchPreferredPlayer {
     /// Stored when the choice is left to the island.
     static let automatic = ""
-    static let known = ["com.spotify.client", "com.apple.Music"]
+    static let known = ["com.spotify.client", "com.apple.Music", "com.netease.163music",
+                        "com.soda.music", "com.tencent.QQMusicMac"]
     /// The music app that last actually played. Saved, so quitting the player
     /// or relaunching Vorssaint still leaves the island able to reopen what the
     /// person was listening to.
