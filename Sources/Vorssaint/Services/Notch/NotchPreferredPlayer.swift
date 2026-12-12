@@ -3,15 +3,25 @@
 
 import AppKit
 
-/// The music app the island opens when nothing is playing and a playback
-/// button or the cover is clicked. Opening it never starts playback.
+/// The music app the island opens when nothing is playing. `open` only opens
+/// it; `openAndPlay` also starts its playback.
 enum NotchPreferredPlayer {
     /// Stored when the choice is left to the island.
     static let automatic = ""
     static let known = ["com.spotify.client", "com.apple.Music"]
-    /// The music app that last played in this launch of the app. Not saved:
-    /// it names what the person was listening to, not a setting.
-    static var lastPlayed: String?
+    /// The music app that last actually played. Saved, so quitting the player
+    /// or relaunching Vorssaint still leaves the island able to reopen what the
+    /// person was listening to.
+    static var lastPlayed: String? {
+        get { UserDefaults.standard.string(forKey: DefaultsKey.notchLastPlayedPlayer) }
+        set {
+            if let newValue, !newValue.isEmpty {
+                UserDefaults.standard.set(newValue, forKey: DefaultsKey.notchLastPlayedPlayer)
+            } else {
+                UserDefaults.standard.removeObject(forKey: DefaultsKey.notchLastPlayedPlayer)
+            }
+        }
+    }
 
     static func choice(in defaults: UserDefaults = .standard) -> String {
         let value = defaults.string(forKey: DefaultsKey.notchPreferredPlayer) ?? automatic
@@ -33,7 +43,7 @@ enum NotchPreferredPlayer {
     static func remember(_ playback: NotchPlayback?, in sources: [NotchPlaybackSource]) {
         guard let playback, playback.isPlaying, let bundle = playback.track.appBundleIdentifier,
               known.contains(bundle) || sources.contains(where: { $0.bundleIdentifier == bundle && $0.isMusicApp }) else { return }
-        lastPlayed = bundle
+        if lastPlayed != bundle { lastPlayed = bundle }
     }
 
     typealias Choice = (bundleID: String, name: String)
@@ -81,5 +91,55 @@ enum NotchPreferredPlayer {
         guard let id = current(), let url = InstalledApps.url(for: id), Bundle(url: url)?.bundleIdentifier == id else { return false }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
         return true
+    }
+
+    /// Opens the player and starts playback. A player that was not running is
+    /// given time to build its menus and restore its last track; its own
+    /// Play menu is used so this also works with players that expose no
+    /// AppleScript playback command, such as NetEase Cloud Music.
+    @discardableResult
+    static func openAndPlay() -> Bool {
+        guard let id = current(), let url = InstalledApps.url(for: id), Bundle(url: url)?.bundleIdentifier == id else { return false }
+        if let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first, !app.isTerminated {
+            app.activate()
+            startPlayback(bundleID: id, attempts: 4)
+        } else {
+            let configuration = NSWorkspace.OpenConfiguration()
+            NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in
+                guard error == nil else { return }
+                DispatchQueue.main.async { startPlayback(bundleID: id, attempts: 12) }
+            }
+        }
+        return true
+    }
+
+    private static let scriptablePlayers: Set<String> = ["com.apple.Music", "com.apple.iTunes", "com.spotify.client"]
+
+    private static func startPlayback(bundleID: String, attempts: Int) {
+        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first,
+              !app.isTerminated else {
+            retryStartPlayback(bundleID: bundleID, attempts: attempts, delay: 0.5)
+            return
+        }
+        if NotchPlayerMenuControl.pressPlay(pid: app.processIdentifier) { return }
+        if appleScriptPlay(bundleID: bundleID) { return }
+        retryStartPlayback(bundleID: bundleID, attempts: attempts, delay: 0.6)
+    }
+
+    private static func retryStartPlayback(bundleID: String, attempts: Int, delay: TimeInterval) {
+        guard attempts > 0 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            startPlayback(bundleID: bundleID, attempts: attempts - 1)
+        }
+    }
+
+    /// Apple Music and Spotify understand a standard `play` command. Other
+    /// players, NetEase among them, are handled through their Play menu.
+    private static func appleScriptPlay(bundleID: String) -> Bool {
+        guard scriptablePlayers.contains(bundleID) else { return false }
+        var error: NSDictionary?
+        let source = "tell application id \"\(bundleID)\" to play"
+        NSAppleScript(source: source)?.executeAndReturnError(&error)
+        return error == nil
     }
 }

@@ -599,6 +599,15 @@ final class NotchMusicService: ObservableObject {
         return available.capabilities.event(for: command, isPlaying: playback.isPlaying) != nil
     }
 
+    /// A player can quit while its last song stays on screen. Commands then
+    /// have no live target, so the island reopens the last used player instead.
+    func isPlaybackApplicationRunning(_ playback: NotchPlayback? = nil) -> Bool {
+        guard let playback = playback ?? self.playback, let pid = playback.track.appPID else { return false }
+        guard let app = NSRunningApplication(processIdentifier: pid), !app.isTerminated else { return false }
+        guard let expected = playback.track.appBundleIdentifier, let actual = app.bundleIdentifier else { return true }
+        return actual == expected || actual.hasPrefix(expected + ".")
+    }
+
     /// The player itself says it cannot skip this way, so the button is hidden.
     func lacksTrackSkipping(_ command: Command) -> Bool {
         guard let playback, playback.canSendCommandsDirectly else { return false }

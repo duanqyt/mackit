@@ -487,14 +487,18 @@ struct NotchMusicIdleTransport: View {
     var body: some View {
         HStack(spacing: slot == nil ? (compact ? 12 : 18) : 0) {
             button("backward.fill", title: text.mediaPrevious, size: compact ? 16 : 19).frame(width: slot)
-            button("play.fill", title: text.mediaPlayPause, size: compact ? 22 : slot == nil ? 26 : 28).frame(width: slot)
+            button("play.fill", title: text.mediaPlayPause, size: compact ? 22 : slot == nil ? 26 : 28,
+                   startsPlayback: true).frame(width: slot)
             button("forward.fill", title: text.mediaNext, size: compact ? 16 : 19).frame(width: slot)
         }
         .frame(height: height)
     }
 
-    private func button(_ symbol: String, title: String, size: CGFloat) -> some View {
-        Button { NotchPreferredPlayer.open() } label: {
+    private func button(_ symbol: String, title: String, size: CGFloat, startsPlayback: Bool = false) -> some View {
+        Button {
+            if startsPlayback { NotchPreferredPlayer.openAndPlay() }
+            else { NotchPreferredPlayer.open() }
+        } label: {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .semibold))
                 .foregroundStyle(.white)
@@ -572,6 +576,10 @@ private struct NotchMusicTransport: View {
 
     private var toggleButton: some View {
         Button {
+            if !service.isPlaybackApplicationRunning(playback) {
+                NotchPreferredPlayer.openAndPlay()
+                return
+            }
             if service.canPerform(.toggle) {
                 // Only a player the island writes to directly answers fast enough
                 // to show its word early; a slower path waits for the player.
@@ -598,8 +606,10 @@ private struct NotchMusicTransport: View {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             if !Task.isCancelled { requestedPlaying = nil }
         }
-        .disabled(!service.canPerform(.toggle)
-                  && (service.automationAvailability?.access != .consent || service.requestingAutomation))
+        .disabled(!service.isPlaybackApplicationRunning(playback)
+                  ? false
+                  : !service.canPerform(.toggle)
+                    && (service.automationAvailability?.access != .consent || service.requestingAutomation))
         // A preview in Settings must not take Space from the window it sits in.
         .keyboardShortcut(preview ? nil : KeyboardShortcut(.space, modifiers: []))
         .accessibilityLabel(text.mediaPlayPause)
@@ -608,7 +618,13 @@ private struct NotchMusicTransport: View {
     }
 
     private func playbackButton(_ symbol: String, title: String, command: NotchMusicService.Command) -> some View {
-        Button { service.send(command, context: playback.commandContext) } label: {
+        Button {
+            if !service.isPlaybackApplicationRunning(playback) {
+                NotchPreferredPlayer.openAndPlay()
+                return
+            }
+            service.send(command, context: playback.commandContext)
+        } label: {
             Image(systemName: symbol)
                 .font(.system(size: compact ? 16 : 19, weight: .semibold))
                 .foregroundStyle(.white)
@@ -616,7 +632,7 @@ private struct NotchMusicTransport: View {
                 .contentShape(Circle())
         }
         .buttonStyle(NotchButtonStyle(cornerRadius: height / 2))
-        .disabled(!service.canPerform(command))
+        .disabled(service.isPlaybackApplicationRunning(playback) && !service.canPerform(command))
         .accessibilityLabel(title)
         .help(title)
     }
