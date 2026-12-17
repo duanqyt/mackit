@@ -337,9 +337,10 @@ final class NotchWindowHost: NSObject, CAAnimationDelegate {
             canvas.backdropPresentation.stripHeight = geometry.stripHeight
         }
         if canAnimate && changesFrame && (usesGlass || canvas.usesGlass) {
-            // Glass closing into a black strip shuts as its page leaves, so the
-            // empty shell never shows the windows beneath it; opening out of one
-            // lets the glass in over the last stretch, as the page fades in.
+            // Opening lets the glass in over the last stretch, as the page
+            // fades in; closing mirrors it, fading the glass back to black
+            // over the first stretch so the shell never snaps dark before it
+            // has started to shrink.
             let start = revealing ? 0 : canvas.visibleSize?.height ?? targetSize.height
             canvas.backdropPresentation.planFade(from: start, to: size.height, endsInGlass: usesGlass)
             canvas.updateCanvasBlack()
