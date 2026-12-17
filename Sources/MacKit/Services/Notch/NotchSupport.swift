@@ -2947,11 +2947,11 @@ enum NotchMotion {
 
     static let growingWidth = Spring(duration: 0.44, bounce: 0.25)
     static let growingHeight = Spring(duration: 0.38, bounce: 0.22)
-    /// Closing runs both sides on one spring so the silhouette meets the notch
-    /// as one piece; a shorter height spring used to let the sides reach the
-    /// notch width while the bottom was still collapsing into it.
+    /// Closing lets the bottom reach the menu bar's white edge ahead of the
+    /// sides, so the notch's outline is met from below first and the island
+    /// never lingers below it while the width looks settled.
     static let shrinkingWidth = Spring(duration: 0.30, bounce: 0)
-    static let shrinkingHeight = Spring(duration: 0.30, bounce: 0)
+    static let shrinkingHeight = Spring(duration: 0.20, bounce: 0)
     /// A strip that stays on screen and only fits a new reading, as a level
     /// passing 99% or 9%, eases to its width without a swing, either way.
     static let steadyWidth = Spring(duration: 0.5, bounce: 0)
@@ -3200,13 +3200,13 @@ struct NotchGlassFade: Equatable {
             return NotchGlassFade(solidHeight: start - current * range, range: max(1, range))
         }
         // Closing into a black strip mirrors opening: the glass on screen
-        // fades back to black over the first stretch of the shrink, then the
-        // rest of the travel stays black.
+        // fades back to black across the shrink, reaching black as the
+        // silhouette settles on the menu bar's edge.
         guard start > end, current > 0 else {
             return NotchGlassFade(solidHeight: max(start, end), range: 1)
         }
-        let range = min(stretch, travel)
-        return NotchGlassFade(solidHeight: start - range * current, range: max(1, range))
+        let range = max(1, travel)
+        return NotchGlassFade(solidHeight: start - range * current, range: range)
     }
 }
 

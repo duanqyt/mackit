@@ -3604,10 +3604,9 @@ enum NotchTests {
         }
         func near(_ value: CGFloat, _ expected: CGFloat) -> Bool { abs(value - expected) < 0.000_1 }
         let closing = NotchGlassFade.plan(from: 200, to: 32, endsInGlass: false, current: 1)
-        suite.expect(near(closing.openness(atHeight: 200), 1) && near(closing.openness(atHeight: 176), 0.5)
-                && near(closing.openness(atHeight: 152), 0) && near(closing.openness(atHeight: 80), 0)
+        suite.expect(near(closing.openness(atHeight: 200), 1) && near(closing.openness(atHeight: 116), 0.5)
                 && near(closing.openness(atHeight: 32), 0),
-               "glass closing into a black strip fades back to black over the first stretch of the shrink")
+               "glass closing into a black strip fades back to black across the shrink")
         let opening = NotchGlassFade.plan(from: 32, to: 200, endsInGlass: true, current: 0)
         suite.expect(near(opening.openness(atHeight: 32), 0) && near(opening.openness(atHeight: 152), 0)
                 && near(opening.openness(atHeight: 176), 0.5) && near(opening.openness(atHeight: 200), 1),
@@ -3624,7 +3623,7 @@ enum NotchTests {
                && near(retargeted.openness(atHeight: 220), 1),
                "a changed target keeps the glass already on screen and releases its black before settling")
         let reclosed = NotchGlassFade.plan(from: 180, to: 32, endsInGlass: false, current: 0.5)
-        suite.expect(near(reclosed.openness(atHeight: 180), 0.5) && near(reclosed.openness(atHeight: 156), 0)
+        suite.expect(near(reclosed.openness(atHeight: 180), 0.5) && near(reclosed.openness(atHeight: 106), 0)
                 && near(reclosed.openness(atHeight: 32), 0),
                "an opening reversed late keeps the glass on screen and fades it to black")
         suite.expect(NotchGlassFade.plan(from: 100, to: 300, endsInGlass: true, current: 1) == .open
