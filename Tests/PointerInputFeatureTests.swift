@@ -241,7 +241,7 @@ enum PointerInputFeatureTests {
                     == Defaults.defaultMouseClickDebounceWindowMs,
                "mouse click debounce accepts any millisecond window from 5 to 100 ms")
         let clickDebounceServiceSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/MouseClickDebounce/MouseClickDebounceService.swift",
+            contentsOfFile: "Sources/MacKit/Services/MouseClickDebounce/MouseClickDebounceService.swift",
             encoding: .utf8)) ?? ""
         let clickDebounceServiceCode = clickDebounceServiceSource.components(separatedBy: "\n")
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
@@ -280,7 +280,7 @@ enum PointerInputFeatureTests {
                 && !clickDebounceServiceCode.contains("asyncAfter"),
                "legacy click filtering adds no timer or delayed release to healthy clicks")
         let featureRuntimeSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/App/FeatureRuntime.swift",
+            contentsOfFile: "Sources/MacKit/App/FeatureRuntime.swift",
             encoding: .utf8)) ?? ""
         suite.expect(featureRuntimeSource.contains(
             ".mouseClickDebounce: { MouseClickDebounceService.shared.syncWithPreferences() }"
@@ -488,7 +488,7 @@ enum PointerInputFeatureTests {
                "launch, termination and mounted-volume changes refresh registered web handlers")
         suite.expect(MouseNavigationSupport.shouldRefreshWebHandlers(
             isApplicationActivation: true, activatedPID: 41, ownPID: 41),
-               "activating Vorssaint refreshes registered web handlers")
+               "activating MacKit refreshes registered web handlers")
         suite.expect(!MouseNavigationSupport.shouldRefreshWebHandlers(
             isApplicationActivation: true, activatedPID: 42, ownPID: 41),
                "activating another app does not repeat the handler lookup")
@@ -769,7 +769,7 @@ enum PointerInputFeatureTests {
                                                              stringFor: { _ in nil })
         suite.expect(!uninstalledInverter.invertVertical && !uninstalledInverter.invertHorizontal,
                "an uninstalled inverter flips nothing even with its switches left on")
-        let linearName = "com.vorssaint.tests.linear-lines.\(UUID().uuidString)"
+        let linearName = "com.dphonor.mackit.tests.linear-lines.\(UUID().uuidString)"
         let linearDefaults = UserDefaults(suiteName: linearName)!
         defer { linearDefaults.removePersistentDomain(forName: linearName) }
         var exceptionChecks = 0
@@ -1256,7 +1256,7 @@ enum PointerInputFeatureTests {
                 && SettingsBackupSupport.exportKeys().contains(DefaultsKey.focusFollowsMouseWaitForStop),
                "focus follows mouse keeps raising and waiting for the pointer to stop by default, and backs up both")
         let focusFollowsMouseServiceSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/FocusFollowsMouse/FocusFollowsMouseService.swift",
+            contentsOfFile: "Sources/MacKit/Services/FocusFollowsMouse/FocusFollowsMouseService.swift",
             encoding: .utf8)) ?? ""
         suite.expect(focusFollowsMouseServiceSource.contains(".leftMouseDragged")
                 && focusFollowsMouseServiceSource.contains(".rightMouseDragged")
@@ -2121,7 +2121,7 @@ enum PointerInputFeatureTests {
                "with nothing configured the drag claims no button away from navigation")
 
         let spacesServiceCode = ((try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/MouseButtons/MouseButtonShortcutService.swift",
+            contentsOfFile: "Sources/MacKit/Services/MouseButtons/MouseButtonShortcutService.swift",
             encoding: .utf8)) ?? "")
             .components(separatedBy: "\n")
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
@@ -2139,7 +2139,7 @@ enum PointerInputFeatureTests {
                "the drag asks with the system's own registered combinations, never a simulated gesture")
 
         let spaceBridgeCode = ((try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/Switcher/SpaceWindowBridge.swift",
+            contentsOfFile: "Sources/MacKit/Services/Switcher/SpaceWindowBridge.swift",
             encoding: .utf8)) ?? "")
             .components(separatedBy: "\n")
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
@@ -2153,14 +2153,14 @@ enum PointerInputFeatureTests {
         // the down path must read that switch itself and hand the click back
         // whole: a mapping left behind is inert and its button is the app's.
         let spacesServiceLines = ((try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/MouseButtons/MouseButtonShortcutService.swift",
+            contentsOfFile: "Sources/MacKit/Services/MouseButtons/MouseButtonShortcutService.swift",
             encoding: .utf8)) ?? "").components(separatedBy: "\n")
         let isCodeLine: (String) -> Bool = {
             !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//")
         }
 
         let commandBarCatalogLines = ((try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/CommandBar/CommandBarCatalog.swift",
+            contentsOfFile: "Sources/MacKit/Services/CommandBar/CommandBarCatalog.swift",
             encoding: .utf8)) ?? "").components(separatedBy: "\n")
         for (constructor, eligibility) in [
             ("killProcessEntries", "false"),
@@ -2212,10 +2212,10 @@ enum PointerInputFeatureTests {
         }
 
         let mouseSettingsViewLines = ((try? String(
-            contentsOfFile: "Sources/Vorssaint/UI/Settings/MouseSettings.swift",
+            contentsOfFile: "Sources/MacKit/UI/Settings/MouseSettings.swift",
             encoding: .utf8)) ?? "").components(separatedBy: "\n")
         let menuPanelLines = ((try? String(
-            contentsOfFile: "Sources/Vorssaint/UI/MenuPanel/MenuPanelView.swift",
+            contentsOfFile: "Sources/MacKit/UI/MenuPanel/MenuPanelView.swift",
             encoding: .utf8)) ?? "").components(separatedBy: "\n")
         let shortcutKey = "DefaultsKey.mouseButtonShortcutsEnabled"
         let spacesKey = "DefaultsKey.mouseSpacesGestureEnabled"
@@ -2331,7 +2331,7 @@ enum PointerInputFeatureTests {
             + "whose switch is not the shortcut switch")
 
         let mouseSettingsLines = ((try? String(
-            contentsOfFile: "Sources/Vorssaint/UI/Settings/MouseButtonSettings.swift",
+            contentsOfFile: "Sources/MacKit/UI/Settings/MouseButtonSettings.swift",
             encoding: .utf8)) ?? "").components(separatedBy: "\n")
         // Matched as the whole line, indentation included: at Section-child
         // depth no outer `if enabled` can quietly re-gate the list behind the
@@ -2627,13 +2627,13 @@ enum PointerInputFeatureTests {
                 ),
                "a stop or replaced event tap invalidates a queued Super key mapping")
         suite.expect(SuperKeyMappingGuard.cleanupSource(in: [
-            "Vorssaint", SuperKeyMappingGuard.cleanupArgument, "capsLock",
+            "MacKit", SuperKeyMappingGuard.cleanupArgument, "capsLock",
         ]) == .capsLock
                 && SuperKeyMappingGuard.cleanupSource(in: [
-                    "Vorssaint", SuperKeyMappingGuard.cleanupArgument, "rightCommand",
+                    "MacKit", SuperKeyMappingGuard.cleanupArgument, "rightCommand",
                 ]) == .rightCommand
                 && SuperKeyMappingGuard.cleanupSource(in: [
-                    "Vorssaint", SuperKeyMappingGuard.cleanupArgument, "invalid",
+                    "MacKit", SuperKeyMappingGuard.cleanupArgument, "invalid",
                 ]) == nil,
                "the crash guard accepts only a real Super key source")
 
@@ -2749,7 +2749,7 @@ enum PointerInputFeatureTests {
         // The page is the only place a refused mapping is visible, so the
         // reason has to reach it and be spelled out there.
         let superKeySettingsSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/UI/Settings/SuperKeySettings.swift",
+            contentsOfFile: "Sources/MacKit/UI/Settings/SuperKeySettings.swift",
             encoding: .utf8)) ?? ""
         let failureMark = superKeySettingsSource.range(of: "superKey.mappingFailure")
         let runningMark = superKeySettingsSource.range(of: "superKey.isRunning")
@@ -2814,7 +2814,7 @@ enum PointerInputFeatureTests {
         // one place guaranteed to run before every session tap that reads
         // the flags. The service file is not in this binary; pin the shape.
         let superKeyServiceSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/SuperKey/SuperKeyService.swift",
+            contentsOfFile: "Sources/MacKit/Services/SuperKey/SuperKeyService.swift",
             encoding: .utf8)) ?? ""
         let superKeyServiceCode = superKeyServiceSource
             .split(separator: "\n", omittingEmptySubsequences: false)
@@ -3037,7 +3037,7 @@ enum PointerInputFeatureTests {
         // answers /private/tmp/… for a file the running program answers
         // /tmp/… for. Both ends resolve, so they meet.
         let identityRoot = FileManager.default.temporaryDirectory
-            .appendingPathComponent("vorssaint-identity-\(getpid())", isDirectory: true)
+            .appendingPathComponent("mackit-identity-\(getpid())", isDirectory: true)
         let runtimeBinary = identityRoot.appendingPathComponent("runtime/bin/launcher")
         try? FileManager.default.createDirectory(at: runtimeBinary.deletingLastPathComponent(),
                                                  withIntermediateDirectories: true)
@@ -3120,7 +3120,7 @@ enum PointerInputFeatureTests {
         // has no bundle identifier, while an ordinary .app bundle keeps its
         // bundle row and background/accessory processes stay excluded.
         let runningTestRoot = FileManager.default.temporaryDirectory
-            .appendingPathComponent("vorssaint-running-\(getpid())", isDirectory: true)
+            .appendingPathComponent("mackit-running-\(getpid())", isDirectory: true)
         let runningTargetBinary = runningTestRoot.appendingPathComponent("bin/java")
         let runningSymlinkBinary = runningTestRoot.appendingPathComponent("bin/java_link")
         try? FileManager.default.createDirectory(at: runningTargetBinary.deletingLastPathComponent(),
@@ -3299,7 +3299,7 @@ enum PointerInputFeatureTests {
         // way into the list, dropping a file onto it among them, has to go
         // through the same resolver as the sheet does.
         let pickerLines = ((try? String(
-            contentsOfFile: "Sources/Vorssaint/UI/Settings/AppBundleList.swift",
+            contentsOfFile: "Sources/MacKit/UI/Settings/AppBundleList.swift",
             encoding: .utf8)) ?? "").components(separatedBy: "\n")
         var resolvedAddSites: [String] = []
         var rawAddSites: [String] = []
@@ -3326,7 +3326,7 @@ enum PointerInputFeatureTests {
         // would hide the one component that differs. Neither picker is
         // compiled into this binary, so their shapes are pinned here.
         let appPickerLines = ((try? String(
-            contentsOfFile: "Sources/Vorssaint/UI/Uninstall/AppPickerView.swift",
+            contentsOfFile: "Sources/MacKit/UI/Uninstall/AppPickerView.swift",
             encoding: .utf8)) ?? "").components(separatedBy: "\n")
         let captionPickerLines = ["AppBundleList.swift": pickerLines,
                                   "AppPickerView.swift": appPickerLines]
@@ -3345,7 +3345,7 @@ enum PointerInputFeatureTests {
         var resolvedMatchSites: [String] = []
         var rawMatchSites: [String] = []
         let matcherLines = ((try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/MouseExceptions/MouseAppExceptions.swift",
+            contentsOfFile: "Sources/MacKit/Services/MouseExceptions/MouseAppExceptions.swift",
             encoding: .utf8)) ?? "").components(separatedBy: "\n")
         for (index, line) in matcherLines.enumerated()
         where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//")
@@ -3375,7 +3375,7 @@ enum PointerInputFeatureTests {
         for file in ["Services/MouseExceptions/MouseAppExceptionSupport.swift",
                      "Services/InstalledApps.swift",
                      "Core/Defaults.swift"] {
-            let ruleLines = ((try? String(contentsOfFile: "Sources/Vorssaint/\(file)",
+            let ruleLines = ((try? String(contentsOfFile: "Sources/MacKit/\(file)",
                                           encoding: .utf8)) ?? "").components(separatedBy: "\n")
             if ruleLines.count <= 1 { slashRuleSites.append("\(file) unreadable") }
             for (index, line) in ruleLines.enumerated()
@@ -3601,7 +3601,7 @@ enum PointerInputFeatureTests {
             // Process 13 stands for the window server, which is no app. This
             // app has an identity, so only the own-window rule keeps it out.
             var owners: [Int32: String] = [11: "com.apple.dock", 5: "com.example.modeler"]
-            owners[ownProcessID] = "com.example.vorssaint"
+            owners[ownProcessID] = "com.example.mackit"
             let identities = owners
             let launchpad = MouseAppExceptionSupport.Window(frame: screen, layer: 27, processID: 11, number: 40)
             let app = MouseAppExceptionSupport.Window(frame: screen, layer: 0, processID: 5, number: 41)
@@ -3831,35 +3831,35 @@ enum PointerInputFeatureTests {
         // session and asks before re-arming a tap the window server disabled.
         // Comments are stripped so prose naming the API cannot answer for it.
         let sessionActivitySource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/SessionActivity.swift",
+            contentsOfFile: "Sources/MacKit/Services/SessionActivity.swift",
             encoding: .utf8)) ?? ""
         suite.expect(sessionActivitySource.contains("sessionDidResignActiveNotification")
                 && sessionActivitySource.contains("sessionDidBecomeActiveNotification"),
                "the session watcher follows both halves of a fast user switch")
         let mouseAccelerationSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/MouseAcceleration/MouseAccelerationService.swift",
+            contentsOfFile: "Sources/MacKit/Services/MouseAcceleration/MouseAccelerationService.swift",
             encoding: .utf8)) ?? ""
         suite.expect(mouseAccelerationSource.contains("SessionActivitySupport.isOnConsole("),
                "mouse acceleration shares the safe initial session-state fallback")
-        for tapOwner in ["Sources/Vorssaint/Services/ScrollInverter.swift",
-                         "Sources/Vorssaint/Services/SmoothScrollService.swift",
-                         "Sources/Vorssaint/Services/MouseNavigation/MouseNavigationService.swift",
-                         "Sources/Vorssaint/Services/MouseButtons/MouseButtonShortcutService.swift",
-                         "Sources/Vorssaint/Services/MiddleClick/MiddleClickService.swift",
-                         "Sources/Vorssaint/Services/QuitProtection/QuitProtectionService.swift",
-                         "Sources/Vorssaint/Services/RadialMenu/RadialMenuService.swift",
-                         "Sources/Vorssaint/Services/WindowLayout/WindowLayoutService.swift",
-                         "Sources/Vorssaint/Services/WindowMaximizer.swift",
-                         "Sources/Vorssaint/Services/Finder/FinderCutPaste.swift",
-                         "Sources/Vorssaint/Services/Finder/FinderRenameService.swift",
-                         "Sources/Vorssaint/Services/KeyboardDebounce/KeyboardDebounceService.swift",
-                         "Sources/Vorssaint/Services/SuperKey/SuperKeyService.swift",
-                         "Sources/Vorssaint/Services/ShortcutRecordingTap.swift",
-                         "Sources/Vorssaint/Services/Switcher/AppSwitcher.swift",
-                         "Sources/Vorssaint/Services/Snippets/TextSnippetService.swift",
-                         "Sources/Vorssaint/Services/Audio/PreciseVolumeRollerService.swift",
-                         "Sources/Vorssaint/Services/DockClick/DockClickService.swift",
-                         "Sources/Vorssaint/Services/Display/BrightnessService.swift"] {
+        for tapOwner in ["Sources/MacKit/Services/ScrollInverter.swift",
+                         "Sources/MacKit/Services/SmoothScrollService.swift",
+                         "Sources/MacKit/Services/MouseNavigation/MouseNavigationService.swift",
+                         "Sources/MacKit/Services/MouseButtons/MouseButtonShortcutService.swift",
+                         "Sources/MacKit/Services/MiddleClick/MiddleClickService.swift",
+                         "Sources/MacKit/Services/QuitProtection/QuitProtectionService.swift",
+                         "Sources/MacKit/Services/RadialMenu/RadialMenuService.swift",
+                         "Sources/MacKit/Services/WindowLayout/WindowLayoutService.swift",
+                         "Sources/MacKit/Services/WindowMaximizer.swift",
+                         "Sources/MacKit/Services/Finder/FinderCutPaste.swift",
+                         "Sources/MacKit/Services/Finder/FinderRenameService.swift",
+                         "Sources/MacKit/Services/KeyboardDebounce/KeyboardDebounceService.swift",
+                         "Sources/MacKit/Services/SuperKey/SuperKeyService.swift",
+                         "Sources/MacKit/Services/ShortcutRecordingTap.swift",
+                         "Sources/MacKit/Services/Switcher/AppSwitcher.swift",
+                         "Sources/MacKit/Services/Snippets/TextSnippetService.swift",
+                         "Sources/MacKit/Services/Audio/PreciseVolumeRollerService.swift",
+                         "Sources/MacKit/Services/DockClick/DockClickService.swift",
+                         "Sources/MacKit/Services/Display/BrightnessService.swift"] {
             let source = (try? String(contentsOfFile: tapOwner, encoding: .utf8)) ?? ""
             suite.expect(!source.isEmpty, "\(tapOwner) reads back for its session-switch check")
             let code = source.components(separatedBy: "\n")
@@ -3925,7 +3925,7 @@ enum PointerInputFeatureTests {
         // the policy answers whether the feature still wants it, and a tap its
         // owner stopped is never re-armed.
         let eventTapSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/EventTap.swift",
+            contentsOfFile: "Sources/MacKit/Services/EventTap.swift",
             encoding: .utf8)) ?? ""
         suite.expect(eventTapSource.contains("tapDisabledByTimeout")
                 && eventTapSource.contains("tapDisabledByUserInput")
@@ -3937,14 +3937,14 @@ enum PointerInputFeatureTests {
         // waits for whatever this app is drawing or asking Accessibility,
         // which is felt as click lag in whatever app is in front.
         let pointerTapSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/PointerTapRunLoop.swift",
+            contentsOfFile: "Sources/MacKit/Services/PointerTapRunLoop.swift",
             encoding: .utf8)) ?? ""
         suite.expect(pointerTapSource.contains("CFMachPortInvalidate"),
                "the pointer thread hands back the port of every tap it gives up")
         suite.expect(pointerTapSource.contains("qualityOfService = .userInteractive"),
                "the pointer thread is scheduled as input work")
-        for pointerTapOwner in ["Sources/Vorssaint/Services/ScrollInverter.swift",
-                                "Sources/Vorssaint/Services/MiddleClick/MiddleClickService.swift"] {
+        for pointerTapOwner in ["Sources/MacKit/Services/ScrollInverter.swift",
+                                "Sources/MacKit/Services/MiddleClick/MiddleClickService.swift"] {
             let source = (try? String(contentsOfFile: pointerTapOwner, encoding: .utf8)) ?? ""
             let code = source.components(separatedBy: "\n")
                 .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
@@ -3960,25 +3960,25 @@ enum PointerInputFeatureTests {
         // only so long. On the main run loop each of them held every key and
         // click in every app for as long as the main thread was busy.
         let relayTapSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/MainHandledTap.swift",
+            contentsOfFile: "Sources/MacKit/Services/MainHandledTap.swift",
             encoding: .utf8)) ?? ""
         suite.expect(relayTapSource.contains("CFMachPortInvalidate")
                 && relayTapSource.contains("CFRunLoopRemoveSource("),
                "the relay thread hands back the port of every tap it gives up")
         suite.expect(relayTapSource.contains("qualityOfService = .userInteractive"),
                "the relay thread is scheduled as input work")
-        for relayedTapOwner in ["Sources/Vorssaint/Services/EventTap.swift",
-                                "Sources/Vorssaint/Services/ShortcutRecordingTap.swift",
-                                "Sources/Vorssaint/Services/SmoothScrollService.swift",
-                                "Sources/Vorssaint/Services/WindowMaximizer.swift",
-                                "Sources/Vorssaint/Services/Audio/PreciseVolumeRollerService.swift",
-                                "Sources/Vorssaint/Services/CleaningMode/CleaningModeManager.swift",
-                                "Sources/Vorssaint/Services/Display/BrightnessService.swift",
-                                "Sources/Vorssaint/Services/DockClick/DockClickService.swift",
-                                "Sources/Vorssaint/Services/DockPreview/DockPreviewService.swift",
-                                "Sources/Vorssaint/Services/MouseButtons/MouseButtonShortcutService.swift",
-                                "Sources/Vorssaint/Services/RadialMenu/RadialMenuService.swift",
-                                "Sources/Vorssaint/Services/WindowLayout/WindowLayoutService.swift"] {
+        for relayedTapOwner in ["Sources/MacKit/Services/EventTap.swift",
+                                "Sources/MacKit/Services/ShortcutRecordingTap.swift",
+                                "Sources/MacKit/Services/SmoothScrollService.swift",
+                                "Sources/MacKit/Services/WindowMaximizer.swift",
+                                "Sources/MacKit/Services/Audio/PreciseVolumeRollerService.swift",
+                                "Sources/MacKit/Services/CleaningMode/CleaningModeManager.swift",
+                                "Sources/MacKit/Services/Display/BrightnessService.swift",
+                                "Sources/MacKit/Services/DockClick/DockClickService.swift",
+                                "Sources/MacKit/Services/DockPreview/DockPreviewService.swift",
+                                "Sources/MacKit/Services/MouseButtons/MouseButtonShortcutService.swift",
+                                "Sources/MacKit/Services/RadialMenu/RadialMenuService.swift",
+                                "Sources/MacKit/Services/WindowLayout/WindowLayoutService.swift"] {
             let source = (try? String(contentsOfFile: relayedTapOwner, encoding: .utf8)) ?? ""
             let code = source.components(separatedBy: "\n")
                 .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
@@ -3990,10 +3990,10 @@ enum PointerInputFeatureTests {
         }
         // A tap thread that asks the main thread for its answer waits for it
         // through the same gate, never for as long as the main thread takes.
-        for hoppingTapOwner in ["Sources/Vorssaint/Services/Switcher/AppSwitcher.swift",
-                                "Sources/Vorssaint/Services/Finder/FinderCutPaste.swift",
-                                "Sources/Vorssaint/Services/Snippets/TextSnippetService.swift",
-                                "Sources/Vorssaint/Services/SuperKey/SuperKeyService.swift"] {
+        for hoppingTapOwner in ["Sources/MacKit/Services/Switcher/AppSwitcher.swift",
+                                "Sources/MacKit/Services/Finder/FinderCutPaste.swift",
+                                "Sources/MacKit/Services/Snippets/TextSnippetService.swift",
+                                "Sources/MacKit/Services/SuperKey/SuperKeyService.swift"] {
             let source = (try? String(contentsOfFile: hoppingTapOwner, encoding: .utf8)) ?? ""
             let code = source.components(separatedBy: "\n")
                 .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
@@ -4004,7 +4004,7 @@ enum PointerInputFeatureTests {
         }
 
         let mouseTapAppDelegateSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/App/AppDelegate.swift",
+            contentsOfFile: "Sources/MacKit/App/AppDelegate.swift",
             encoding: .utf8)) ?? ""
         suite.expect(mouseTapAppDelegateSource.contains("MouseButtonShortcutService.shared.suspend()"),
                "normal termination releases mouse-button tap state instead of waiting for a future Up")
@@ -4016,7 +4016,7 @@ enum PointerInputFeatureTests {
         suite.expect(accessibilitySink.contains(".scrollSpeed"),
                "an Accessibility change re-syncs speed when it is the only installed wheel feature")
         let smoothSchedulerSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/SmoothScrollService.swift",
+            contentsOfFile: "Sources/MacKit/Services/SmoothScrollService.swift",
             encoding: .utf8)) ?? ""
         let smoothSchedulerCode = smoothSchedulerSource.components(separatedBy: "\n")
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
@@ -4027,7 +4027,7 @@ enum PointerInputFeatureTests {
         suite.expect(steppedLoupeBypass.contains("stopGlide()"),
                "entering stepped magnifier zoom cancels the fast glide before passing the raw notch")
         let scrollInverterSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/ScrollInverter.swift",
+            contentsOfFile: "Sources/MacKit/Services/ScrollInverter.swift",
             encoding: .utf8)) ?? ""
         suite.expect(smoothSchedulerCode.contains("ScrollInverter.shared.consumeZoom(event, direction: direction)")
                 && smoothSchedulerCode.contains("stopGlide()"),
@@ -4069,7 +4069,7 @@ enum PointerInputFeatureTests {
         suite.expect(smoothSleep.contains("stopGlide()"),
                "smooth scrolling cannot carry a pre-sleep glide into the next wake")
         let cleaningModeSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/CleaningMode/CleaningModeManager.swift",
+            contentsOfFile: "Sources/MacKit/Services/CleaningMode/CleaningModeManager.swift",
             encoding: .utf8)) ?? ""
         suite.expect(cleaningModeSource.contains("SessionActivity.shared.onChange")
                 && cleaningModeSource.contains("deactivate(restoreSuspendedFeatures: false)")
@@ -4137,7 +4137,7 @@ enum PointerInputFeatureTests {
                     confirmedWithExtraModifier: true),
                "a remote screen confirmed with the extra modifier still held quits itself instead of forwarding that modifier")
         let quitProtectionServiceSource = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/QuitProtection/QuitProtectionService.swift",
+            contentsOfFile: "Sources/MacKit/Services/QuitProtection/QuitProtectionService.swift",
             encoding: .utf8)) ?? ""
         suite.expect(quitProtectionServiceSource.contains("confirmedWithExtraModifier: modifier != nil"),
                "the confirmation tells the forwarding rule whether the extra modifier is still held")
@@ -4185,7 +4185,7 @@ enum PointerInputFeatureTests {
         suite.expect(!QuitProtectionSupport.opensNativeSwitcher(keyCode: 48, flags: .maskCommand, entries: [
                     LiveSystemShortcut(id: 1, shortcut: commandTab, enabled: false),
                 ]),
-               "⌘Tab with the system row off, as the App Switcher's take-over leaves it, opens Vorssaint's switcher only")
+               "⌘Tab with the system row off, as the App Switcher's take-over leaves it, opens MacKit's switcher only")
         suite.expect(QuitProtectionSupport.opensNativeSwitcher(keyCode: 50, flags: .maskCommand, entries: [
                     LiveSystemShortcut(id: 1, shortcut: GlobalShortcut(keyCode: 50, modifiers: [.command]),
                                        enabled: true),

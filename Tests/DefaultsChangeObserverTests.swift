@@ -24,7 +24,7 @@ enum DefaultsChangeObserverTests {
 
     static func run(_ suite: TestSuite) {
         suite.run("defaults change observer") {
-            let domain = "com.vorssaint.tests.defaults-change-observer"
+            let domain = "com.dphonor.mackit.tests.defaults-change-observer"
             let defaults = UserDefaults(suiteName: domain)!
             defaults.removePersistentDomain(forName: domain)
             defer { defaults.removePersistentDomain(forName: domain) }

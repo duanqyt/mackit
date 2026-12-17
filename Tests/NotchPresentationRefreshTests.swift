@@ -647,7 +647,7 @@ enum NotchPresentationRefreshContract {
     /// Level readings below the page: off until chosen, and while one shows
     /// there the island grows by its row and the page keeps its height.
     private static func levelBelowChecks(_ suite: TestSuite) {
-        let domain = "com.vorssaint.tests.notch-level-below"
+        let domain = "com.dphonor.mackit.tests.notch-level-below"
         let defaults = Foundation.UserDefaults(suiteName: domain)!
         defaults.removePersistentDomain(forName: domain)
         defer { defaults.removePersistentDomain(forName: domain) }
@@ -675,7 +675,7 @@ enum NotchPresentationRefreshContract {
                      "where the row does not fit, the reading keeps the top row")
         // The service is a singleton driven by live key events, so its
         // wiring is checked in the source.
-        let service = ((try? String(contentsOfFile: "Sources/Vorssaint/Services/Notch/NotchService.swift",
+        let service = ((try? String(contentsOfFile: "Sources/MacKit/Services/Notch/NotchService.swift",
                                     encoding: .utf8)) ?? "").filter { !$0.isWhitespace }
         suite.expect(service.contains("varexpandedSize:CGSize{expandedSize(for:pageExpandedSize)}")
                      && service.contains("varcontentSize:CGSize{expandedGeometry.contentSize(for:pageExpandedSize)}")
@@ -685,7 +685,7 @@ enum NotchPresentationRefreshContract {
                      "a custom height bounds the row as it bounds the page")
         suite.expect(service.contains("musicDetailVisible=falselevelRowVisible=false"),
                      "stopping the island forgets the row")
-        let view = ((try? String(contentsOfFile: "Sources/Vorssaint/UI/Notch/NotchView.swift",
+        let view = ((try? String(contentsOfFile: "Sources/MacKit/UI/Notch/NotchView.swift",
                                  encoding: .utf8)) ?? "").filter { !$0.isWhitespace }
         suite.expect(view.contains("letreadsBelow=feedback!=nil&&levelBelow&&!service.choosingFileDropDestination&&service.levelRowFits(pageHeight:pageSize.height)")
                      && view.contains("lettopFeedback=readsBelow?nil:feedback")

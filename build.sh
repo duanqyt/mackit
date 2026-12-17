@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Vorssaint
 
-# Builds Vorssaint, assembles the .app bundle, signs it and (with --install)
+# Builds MacKit, assembles the .app bundle, signs it and (with --install)
 # installs it into /Applications.
 #
 # The bundle is staged in a temporary directory outside ~/Documents: folders synced
@@ -26,7 +26,7 @@ trap cleanup EXIT
 # into the build sweeps like any other ending.
 trap 'exit 1' INT TERM HUP
 
-# Flags: --dev builds the local-only "Vorssaint (Developer)" variant (its own
+# Flags: --dev builds the local-only "MacKit (Developer)" variant (its own
 # bundle id, so it coexists with the official app); --install puts it in /Applications.
 DEV=0
 INSTALL=0
@@ -43,16 +43,16 @@ for arg in "$@"; do
 done
 
 if (( DEV )); then
-    APP_NAME="Vorssaint (Developer)"
-    EXECUTABLE="VorssaintDeveloper"
-    APP_BUNDLE_ID="com.vorssaint.utils.dev"
-    BUILD_VARIANT_FLAGS=(-D VORSSAINT_DEVELOPMENT)
+    APP_NAME="MacKit (Developer)"
+    EXECUTABLE="MacKitDeveloper"
+    APP_BUNDLE_ID="com.dphonor.mackit.dev"
+    BUILD_VARIANT_FLAGS=(-D MACKIT_DEVELOPMENT)
     APP_OPTIMIZATION_FLAGS=(-Onone)
     BUILD_CONFIGURATION="debug"
 else
-    APP_NAME="Vorssaint"
-    EXECUTABLE="Vorssaint"
-    APP_BUNDLE_ID="com.vorssaint.utils"
+    APP_NAME="MacKit"
+    EXECUTABLE="MacKit"
+    APP_BUNDLE_ID="com.dphonor.mackit"
     BUILD_VARIANT_FLAGS=()
     APP_OPTIMIZATION_FLAGS=(-O)
     BUILD_CONFIGURATION="release"
@@ -61,10 +61,10 @@ FAN_HELPER_ID="$APP_BUNDLE_ID.fan-control"
 # Now Playing is read through /usr/bin/perl loading this library; see
 # Sources/NowPlayingAdapter. Staged under Contents/Frameworks, signed on its own.
 NOW_PLAYING_ADAPTER_ID="$APP_BUNDLE_ID.now-playing"
-NOW_PLAYING_ADAPTER="libVorssaintNowPlaying.dylib"
+NOW_PLAYING_ADAPTER="libMacKitNowPlaying.dylib"
 TARGET="arm64-apple-macosx14.0"
-ENTITLEMENTS="Resources/Vorssaint.entitlements"
-LEGACY_IDENTITY="Vorssaint Utils Signing"
+ENTITLEMENTS="Resources/MacKit.entitlements"
+LEGACY_IDENTITY="MacKit Utils Signing"
 
 developer_id_identity() {
     security find-identity -v -p codesigning 2>/dev/null \
@@ -80,8 +80,8 @@ legacy_identity_installed() {
     local probe signed=1
     # A locked keychain still lists its identities but cannot sign with them,
     # and this one is locked after every reboot; unlock it before asking.
-    security unlock-keychain -p vorssaint-signing \
-        "$HOME/Library/Keychains/vorssaint-signing.keychain-db" 2>/dev/null || true
+    security unlock-keychain -p mackit-signing \
+        "$HOME/Library/Keychains/mackit-signing.keychain-db" 2>/dev/null || true
     probe="$(mktemp)"
     cp /bin/echo "$probe"
     /usr/bin/codesign --force --strip-disallowed-xattrs --sign "$LEGACY_IDENTITY" "$probe" \
@@ -150,7 +150,7 @@ write_swift_output_file_map() {
 }
 
 sign_finder_new_file_extension() {
-    local extension="$1/Contents/PlugIns/VorssaintFinderNewFile.appex"
+    local extension="$1/Contents/PlugIns/MacKitFinderNewFile.appex"
     local identity="$2"
     [[ -d "$extension" ]] || return 0
     local options=(--force --strip-disallowed-xattrs
@@ -201,8 +201,8 @@ finalize_installed_bundle_after_child() {
     echo "✓ Signature ready: $bundle"
 }
 
-if (( INSTALL && ! TEST )) && [[ "${VORSSAINT_INSTALL_CHILD:-0}" != "1" ]]; then
-    VORSSAINT_INSTALL_CHILD=1 "$0" "$@"
+if (( INSTALL && ! TEST )) && [[ "${MACKIT_INSTALL_CHILD:-0}" != "1" ]]; then
+    MACKIT_INSTALL_CHILD=1 "$0" "$@"
     child_status=$?
     if (( child_status != 0 )); then
         exit "$child_status"
@@ -245,13 +245,13 @@ discard_test_preferences() {
     # cfprefsd can recreate an emptied domain after the first removal. Require
     # two quiet checks, but keep a hard limit so persistent failures still fail CI.
     for attempt in {1..10}; do
-        for name in "vorss.tests." "com.vorssaint.tests."; do
+        for name in "vorss.tests." "com.dphonor.mackit.tests."; do
             rm -f "$preferences"/$name*.plist(N)
         done
         rm -f "$preferences/metrics-tests.plist"
         sleep 0.2
         survivors=$(find "$preferences" -maxdepth 1 \
-            \( -name "vorss.tests.*.plist" -o -name "com.vorssaint.tests.*.plist" \
+            \( -name "vorss.tests.*.plist" -o -name "com.dphonor.mackit.tests.*.plist" \
                -o -name "metrics-tests.plist" \) 2>/dev/null | wc -l | tr -d ' ')
         if [[ "$survivors" == "0" ]]; then
             quiet_passes=$((quiet_passes + 1))
@@ -277,367 +277,367 @@ if (( TEST )); then
     TEST_OBJECT_DIR="build/objects/tests"
     mkdir -p "$TEST_OBJECT_DIR"
     TEST_SOURCES=(
-        Sources/Vorssaint/Services/Media/MediaSupport.swift
-        Sources/Vorssaint/Services/EventTapSupport.swift
-        Sources/Vorssaint/Services/MainThreadGate.swift
-        Sources/Vorssaint/Services/MainHandledTap.swift
-        Sources/Vorssaint/Services/EventTap.swift
-        Sources/Vorssaint/Core/QuitProtectionSupport.swift
-        Sources/Vorssaint/Core/QuitProtectionStrings.swift
-        Sources/Vorssaint/Core/CalendarPermissionReader.swift
-        Sources/Vorssaint/Core/Defaults.swift
-        Sources/Vorssaint/Core/DefaultsChangeObserver.swift
-        Sources/Vorssaint/Core/NotchStrings.swift
-        Sources/Vorssaint/Core/NotchTourStrings.swift
-        Sources/Vorssaint/Core/NotchEditorStrings.swift
-        Sources/Vorssaint/UI/Settings/NotchSettingsTabRow.swift
-        Sources/Vorssaint/Core/NotchActivityStrings.swift
-        Sources/Vorssaint/Services/Notch/NotchTimerSupport.swift
-        Sources/Vorssaint/Services/Notch/NotchAppFullscreen.swift
-        Sources/Vorssaint/Services/Notch/NotchTimerAlert.swift
-        Sources/Vorssaint/UI/Notch/NotchIslandAlert.swift
-        Sources/Vorssaint/Services/Notch/NotchAccessorySupport.swift
-        Sources/Vorssaint/Services/Notch/NotchAccessoryConnectionMonitor.swift
-        Sources/Vorssaint/Services/QuickTools/CameraPreviewSupport.swift
-        Sources/Vorssaint/Core/NotchMusicExtrasStrings.swift
-        Sources/Vorssaint/Core/NotchClipboardSizeStrings.swift
-        Sources/Vorssaint/Services/Notch/NotchLyricsSupport.swift
-        Sources/Vorssaint/Services/Notch/NotchQueueSupport.swift
-        Sources/Vorssaint/Services/Notch/NotchPreferredPlayer.swift
-        Sources/Vorssaint/Core/NotchFilesStrings.swift
-        Sources/Vorssaint/Core/NotchWatchStrings.swift
-        Sources/Vorssaint/Services/Notch/NotchWatchSupport.swift
-        Sources/Vorssaint/Core/NotchMascotStrings.swift
-        Sources/Vorssaint/Services/Notch/NotchMascotSupport.swift
-        Sources/Vorssaint/Services/CommandBar/CommandBarDropletMotion.swift
-        Sources/Vorssaint/Services/Notch/NotchFileToolsSupport.swift
-        Sources/Vorssaint/Services/Notch/NotchDownloadSupport.swift
-        Sources/Vorssaint/Services/Notch/NotchDownloadProgressObserver.swift
-        Sources/Vorssaint/Core/NotchCalendarStrings.swift
-        Sources/Vorssaint/Core/NotchNotificationStrings.swift
-        Sources/Vorssaint/Core/NotchGestureStrings.swift
-        Sources/Vorssaint/Core/NotchAgentStrings.swift
-        Sources/Vorssaint/Core/CodexAccountStrings.swift
-        Sources/Vorssaint/Core/ClaudeAccountStrings.swift
-        Sources/Vorssaint/Services/Notch/NotchAgentSupport.swift
-        Sources/Vorssaint/Core/NotchLockScreenStrings.swift
-        Sources/Vorssaint/Services/Notch/NotchLockScreenSupport.swift
-        Sources/Vorssaint/Services/AgentUsage/AgentUsageModels.swift
-        Sources/Vorssaint/Services/AgentUsage/AgentPricing.swift
-        Sources/Vorssaint/Services/AgentUsage/AgentLogObject.swift
-        Sources/Vorssaint/Services/AgentUsage/AgentLogParser.swift
-        Sources/Vorssaint/Services/AgentUsage/Harness/AgentHarnessReader.swift
-        Sources/Vorssaint/Services/AgentUsage/Harness/ClaudeReader.swift
-        Sources/Vorssaint/Services/AgentUsage/Harness/CodexReader.swift
-        Sources/Vorssaint/Services/AgentUsage/Harness/OpenCodeReader.swift
-        Sources/Vorssaint/Services/AgentUsage/Harness/CopilotReader.swift
-        Sources/Vorssaint/Services/AgentUsage/Harness/CursorReader.swift
-        Sources/Vorssaint/Services/AgentUsage/Harness/CursorTranscriptAccess.swift
-        Sources/Vorssaint/Services/AgentUsage/AgentUsageSummary.swift
-        Sources/Vorssaint/Services/AgentUsage/AgentUsageStore.swift
-        Sources/Vorssaint/Services/AgentUsage/AgentUsageArchive.swift
-        Sources/Vorssaint/Services/AgentUsage/AgentClaudeAppUsage.swift
-        Sources/Vorssaint/Services/AgentUsage/AgentCLIConversation.swift
-        Sources/Vorssaint/Services/AgentUsage/AgentClaudeServer.swift
-        Sources/Vorssaint/Services/AgentUsage/ClaudeAccountProfile.swift
-        Sources/Vorssaint/Services/AgentUsage/AgentCodexServer.swift
-        Sources/Vorssaint/Services/AgentUsage/CodexAccountLimits.swift
-        Sources/Vorssaint/Services/AgentUsage/CodexProfileLimitsService.swift
-        Sources/Vorssaint/Services/AgentUsage/AgentOpenCodeReader.swift
-        Sources/Vorssaint/Services/Notch/NotchGestureSupport.swift
-        Sources/Vorssaint/Services/Notch/NotchSectionPaging.swift
-        Sources/Vorssaint/Services/Notch/NotchSliderEditing.swift
-        Sources/Vorssaint/Services/Notch/NotchNotificationSupport.swift
-        Sources/Vorssaint/Services/Notch/NotchNotificationReaderCore.swift
-        Sources/Vorssaint/Services/Notch/NotchCalendarSupport.swift
-        Sources/Vorssaint/Services/Notch/NotchKeepAwakeSupport.swift
-        Sources/Vorssaint/Services/Notch/NotchSupport.swift
-        Sources/Vorssaint/Services/Notch/NotchMenuBarSpace.swift
-        Sources/Vorssaint/Services/Notch/NotchAudioLevelSupport.swift
-        Sources/Vorssaint/Services/Notch/NotchVolumeKeyGate.swift
-        Sources/Vorssaint/Services/Notch/NotchMusicSupport.swift
-        Sources/Vorssaint/UI/Notch/NotchDecorativeClock.swift
-        Sources/Vorssaint/Services/Notch/NotchBrowserArtworkSupport.swift
-        Sources/Vorssaint/UI/Notch/NotchEqualizerBars.swift
-        Sources/Vorssaint/UI/Notch/NotchScrollEdgeFade.swift
-        Sources/Vorssaint/UI/Notch/NotchAgentComponents.swift
-        Sources/Vorssaint/UI/Notch/NotchAgentAnimationView.swift
-        Sources/Vorssaint/UI/WindowVisibilityReader.swift
-        Sources/Vorssaint/Services/Notch/NotchMusicAutomationSupport.swift
-        Sources/Vorssaint/Services/Notch/NotchMusicAutomation.swift
-        Sources/Vorssaint/Services/Notch/NotchPlaybackSource.swift
-        Sources/Vorssaint/Services/Notch/NotchPlaybackCommand.swift
-        Sources/Vorssaint/Services/Notch/NotchMusicCommandWriter.swift
-        Sources/Vorssaint/Core/FeatureCatalog.swift
-        Sources/Vorssaint/Core/FeaturePresets.swift
-        Sources/Vorssaint/Core/FeatureHubStrings.swift
-        Sources/Vorssaint/Core/MixerScreenSharingStrings.swift
-        Sources/Vorssaint/Core/ShortcutSettingsStrings.swift
-        Sources/Vorssaint/Core/SwitcherShortcutStrings.swift
-        Sources/Vorssaint/Core/SettingsBackupSupport.swift
-        Sources/Vorssaint/Core/BackupStrings.swift
-        Sources/Vorssaint/Core/SnippetStrings.swift
-        Sources/Vorssaint/Core/AlertSoundStrings.swift
-        Sources/Vorssaint/Core/BrightnessStrings.swift
-        Sources/Vorssaint/Core/MediaImageStrings.swift
-        Sources/Vorssaint/Core/QuickToggleStrings.swift
-        Sources/Vorssaint/Core/ScreenshotStrings.swift
-        Sources/Vorssaint/Core/RecentCaptureStrings.swift
-        Sources/Vorssaint/Core/RecorderStrings.swift
-        Sources/Vorssaint/Core/RecorderShareStrings.swift
-        Sources/Vorssaint/Core/CameraPreviewStrings.swift
-        Sources/Vorssaint/Core/WallpaperStrings.swift
-        Sources/Vorssaint/Services/Wallpaper/WallpaperSupport.swift
-        Sources/Vorssaint/UI/MenuPanel/WallpaperThumbnailView.swift
-        Sources/Vorssaint/Core/ScratchpadStrings.swift
-        Sources/Vorssaint/Core/FinderRenameStrings.swift
-        Sources/Vorssaint/Core/FinderNewFileStrings.swift
-        Sources/Vorssaint/Core/FinderNewFileSupport.swift
-        Sources/Vorssaint/Core/FinderQuickActionsStrings.swift
-        Sources/Vorssaint/Core/FinderQuickActionsSupport.swift
+        Sources/MacKit/Services/Media/MediaSupport.swift
+        Sources/MacKit/Services/EventTapSupport.swift
+        Sources/MacKit/Services/MainThreadGate.swift
+        Sources/MacKit/Services/MainHandledTap.swift
+        Sources/MacKit/Services/EventTap.swift
+        Sources/MacKit/Core/QuitProtectionSupport.swift
+        Sources/MacKit/Core/QuitProtectionStrings.swift
+        Sources/MacKit/Core/CalendarPermissionReader.swift
+        Sources/MacKit/Core/Defaults.swift
+        Sources/MacKit/Core/DefaultsChangeObserver.swift
+        Sources/MacKit/Core/NotchStrings.swift
+        Sources/MacKit/Core/NotchTourStrings.swift
+        Sources/MacKit/Core/NotchEditorStrings.swift
+        Sources/MacKit/UI/Settings/NotchSettingsTabRow.swift
+        Sources/MacKit/Core/NotchActivityStrings.swift
+        Sources/MacKit/Services/Notch/NotchTimerSupport.swift
+        Sources/MacKit/Services/Notch/NotchAppFullscreen.swift
+        Sources/MacKit/Services/Notch/NotchTimerAlert.swift
+        Sources/MacKit/UI/Notch/NotchIslandAlert.swift
+        Sources/MacKit/Services/Notch/NotchAccessorySupport.swift
+        Sources/MacKit/Services/Notch/NotchAccessoryConnectionMonitor.swift
+        Sources/MacKit/Services/QuickTools/CameraPreviewSupport.swift
+        Sources/MacKit/Core/NotchMusicExtrasStrings.swift
+        Sources/MacKit/Core/NotchClipboardSizeStrings.swift
+        Sources/MacKit/Services/Notch/NotchLyricsSupport.swift
+        Sources/MacKit/Services/Notch/NotchQueueSupport.swift
+        Sources/MacKit/Services/Notch/NotchPreferredPlayer.swift
+        Sources/MacKit/Core/NotchFilesStrings.swift
+        Sources/MacKit/Core/NotchWatchStrings.swift
+        Sources/MacKit/Services/Notch/NotchWatchSupport.swift
+        Sources/MacKit/Core/NotchMascotStrings.swift
+        Sources/MacKit/Services/Notch/NotchMascotSupport.swift
+        Sources/MacKit/Services/CommandBar/CommandBarDropletMotion.swift
+        Sources/MacKit/Services/Notch/NotchFileToolsSupport.swift
+        Sources/MacKit/Services/Notch/NotchDownloadSupport.swift
+        Sources/MacKit/Services/Notch/NotchDownloadProgressObserver.swift
+        Sources/MacKit/Core/NotchCalendarStrings.swift
+        Sources/MacKit/Core/NotchNotificationStrings.swift
+        Sources/MacKit/Core/NotchGestureStrings.swift
+        Sources/MacKit/Core/NotchAgentStrings.swift
+        Sources/MacKit/Core/CodexAccountStrings.swift
+        Sources/MacKit/Core/ClaudeAccountStrings.swift
+        Sources/MacKit/Services/Notch/NotchAgentSupport.swift
+        Sources/MacKit/Core/NotchLockScreenStrings.swift
+        Sources/MacKit/Services/Notch/NotchLockScreenSupport.swift
+        Sources/MacKit/Services/AgentUsage/AgentUsageModels.swift
+        Sources/MacKit/Services/AgentUsage/AgentPricing.swift
+        Sources/MacKit/Services/AgentUsage/AgentLogObject.swift
+        Sources/MacKit/Services/AgentUsage/AgentLogParser.swift
+        Sources/MacKit/Services/AgentUsage/Harness/AgentHarnessReader.swift
+        Sources/MacKit/Services/AgentUsage/Harness/ClaudeReader.swift
+        Sources/MacKit/Services/AgentUsage/Harness/CodexReader.swift
+        Sources/MacKit/Services/AgentUsage/Harness/OpenCodeReader.swift
+        Sources/MacKit/Services/AgentUsage/Harness/CopilotReader.swift
+        Sources/MacKit/Services/AgentUsage/Harness/CursorReader.swift
+        Sources/MacKit/Services/AgentUsage/Harness/CursorTranscriptAccess.swift
+        Sources/MacKit/Services/AgentUsage/AgentUsageSummary.swift
+        Sources/MacKit/Services/AgentUsage/AgentUsageStore.swift
+        Sources/MacKit/Services/AgentUsage/AgentUsageArchive.swift
+        Sources/MacKit/Services/AgentUsage/AgentClaudeAppUsage.swift
+        Sources/MacKit/Services/AgentUsage/AgentCLIConversation.swift
+        Sources/MacKit/Services/AgentUsage/AgentClaudeServer.swift
+        Sources/MacKit/Services/AgentUsage/ClaudeAccountProfile.swift
+        Sources/MacKit/Services/AgentUsage/AgentCodexServer.swift
+        Sources/MacKit/Services/AgentUsage/CodexAccountLimits.swift
+        Sources/MacKit/Services/AgentUsage/CodexProfileLimitsService.swift
+        Sources/MacKit/Services/AgentUsage/AgentOpenCodeReader.swift
+        Sources/MacKit/Services/Notch/NotchGestureSupport.swift
+        Sources/MacKit/Services/Notch/NotchSectionPaging.swift
+        Sources/MacKit/Services/Notch/NotchSliderEditing.swift
+        Sources/MacKit/Services/Notch/NotchNotificationSupport.swift
+        Sources/MacKit/Services/Notch/NotchNotificationReaderCore.swift
+        Sources/MacKit/Services/Notch/NotchCalendarSupport.swift
+        Sources/MacKit/Services/Notch/NotchKeepAwakeSupport.swift
+        Sources/MacKit/Services/Notch/NotchSupport.swift
+        Sources/MacKit/Services/Notch/NotchMenuBarSpace.swift
+        Sources/MacKit/Services/Notch/NotchAudioLevelSupport.swift
+        Sources/MacKit/Services/Notch/NotchVolumeKeyGate.swift
+        Sources/MacKit/Services/Notch/NotchMusicSupport.swift
+        Sources/MacKit/UI/Notch/NotchDecorativeClock.swift
+        Sources/MacKit/Services/Notch/NotchBrowserArtworkSupport.swift
+        Sources/MacKit/UI/Notch/NotchEqualizerBars.swift
+        Sources/MacKit/UI/Notch/NotchScrollEdgeFade.swift
+        Sources/MacKit/UI/Notch/NotchAgentComponents.swift
+        Sources/MacKit/UI/Notch/NotchAgentAnimationView.swift
+        Sources/MacKit/UI/WindowVisibilityReader.swift
+        Sources/MacKit/Services/Notch/NotchMusicAutomationSupport.swift
+        Sources/MacKit/Services/Notch/NotchMusicAutomation.swift
+        Sources/MacKit/Services/Notch/NotchPlaybackSource.swift
+        Sources/MacKit/Services/Notch/NotchPlaybackCommand.swift
+        Sources/MacKit/Services/Notch/NotchMusicCommandWriter.swift
+        Sources/MacKit/Core/FeatureCatalog.swift
+        Sources/MacKit/Core/FeaturePresets.swift
+        Sources/MacKit/Core/FeatureHubStrings.swift
+        Sources/MacKit/Core/MixerScreenSharingStrings.swift
+        Sources/MacKit/Core/ShortcutSettingsStrings.swift
+        Sources/MacKit/Core/SwitcherShortcutStrings.swift
+        Sources/MacKit/Core/SettingsBackupSupport.swift
+        Sources/MacKit/Core/BackupStrings.swift
+        Sources/MacKit/Core/SnippetStrings.swift
+        Sources/MacKit/Core/AlertSoundStrings.swift
+        Sources/MacKit/Core/BrightnessStrings.swift
+        Sources/MacKit/Core/MediaImageStrings.swift
+        Sources/MacKit/Core/QuickToggleStrings.swift
+        Sources/MacKit/Core/ScreenshotStrings.swift
+        Sources/MacKit/Core/RecentCaptureStrings.swift
+        Sources/MacKit/Core/RecorderStrings.swift
+        Sources/MacKit/Core/RecorderShareStrings.swift
+        Sources/MacKit/Core/CameraPreviewStrings.swift
+        Sources/MacKit/Core/WallpaperStrings.swift
+        Sources/MacKit/Services/Wallpaper/WallpaperSupport.swift
+        Sources/MacKit/UI/MenuPanel/WallpaperThumbnailView.swift
+        Sources/MacKit/Core/ScratchpadStrings.swift
+        Sources/MacKit/Core/FinderRenameStrings.swift
+        Sources/MacKit/Core/FinderNewFileStrings.swift
+        Sources/MacKit/Core/FinderNewFileSupport.swift
+        Sources/MacKit/Core/FinderQuickActionsStrings.swift
+        Sources/MacKit/Core/FinderQuickActionsSupport.swift
         Sources/FinderNewFileExtension/FinderNewFileExtension.swift
-        Sources/Vorssaint/Services/Finder/FinderNewFileCreator.swift
-        Sources/Vorssaint/Core/CommandBarStrings.swift
-        Sources/Vorssaint/Core/FeedbackStrings.swift
-        Sources/Vorssaint/Core/RadialMenuStrings.swift
-        Sources/Vorssaint/Core/MenuBarAppearanceStrings.swift
-        Sources/Vorssaint/Core/AppAppearance.swift
-        Sources/Vorssaint/Core/AppearanceStrings.swift
-        Sources/Vorssaint/Core/GeneralSettingsStrings.swift
-        Sources/Vorssaint/Core/SettingsPageStrings.swift
-        Sources/Vorssaint/Core/BatteryTimeStrings.swift
-        Sources/Vorssaint/Core/CPUCoreStrings.swift
-        Sources/Vorssaint/Core/MonitorLayoutStrings.swift
-        Sources/Vorssaint/Core/KeepAwakeStrings.swift
-        Sources/Vorssaint/Core/BluetoothSleepStrings.swift
-        Sources/Vorssaint/Core/PermissionGuideStrings.swift
-        Sources/Vorssaint/Core/FanControlStrings.swift
-        Sources/Vorssaint/Core/ConnectedDevicesStrings.swift
-        Sources/Vorssaint/Services/FanControl/FanControlSupport.swift
-        Sources/Vorssaint/Services/FanControl/FanControlResumeSupport.swift
-        Sources/Vorssaint/Services/Snippets/TextSnippetSupport.swift
-        Sources/Vorssaint/Services/RadialMenu/RadialMenuSupport.swift
-        Sources/Vorssaint/Services/QuickTools/ScratchpadSupport.swift
-        Sources/Vorssaint/Services/QuickTools/ScratchpadStore.swift
-        Sources/Vorssaint/Services/KillProcess/KillProcessSupport.swift
-        Sources/Vorssaint/Services/Recorder/RecorderSupport.swift
-        Sources/Vorssaint/Services/Recorder/RecorderSampleTiming.swift
-        Sources/Vorssaint/Services/Recorder/RecorderWriter.swift
-        Sources/Vorssaint/Services/Recorder/RecorderCaptureEngine.swift
-        Sources/Vorssaint/Core/RecorderExportStrings.swift
-        Sources/Vorssaint/Core/RecorderExportFormatStrings.swift
-        Sources/Vorssaint/Services/Recorder/RecorderComposer.swift
-        Sources/Vorssaint/Services/Recorder/RecorderComposerPlan.swift
-        Sources/Vorssaint/Services/Recorder/RecorderCursorSprite.swift
-        Sources/Vorssaint/Services/Recorder/RecorderTextRenderer.swift
-        Sources/Vorssaint/Services/Recorder/RecorderImageRenderer.swift
-        Sources/Vorssaint/Services/Recorder/RecorderExporter.swift
-        Sources/Vorssaint/Services/Recorder/RecorderGIFClipboard.swift
-        Sources/Vorssaint/Services/Recorder/RecorderGIFWriter.swift
-        Sources/Vorssaint/Services/Recorder/RecorderFastGIFWriter.swift
-        Sources/Vorssaint/Services/Recorder/RecorderGIFWorkspace.swift
-        Sources/Vorssaint/Services/Recorder/RecorderComposition.swift
-        Sources/Vorssaint/Services/Recorder/RecordingSharingSupport.swift
-        Sources/Vorssaint/Services/PrivateFileStore.swift
-        Sources/Vorssaint/Services/Recorder/RecorderTakeStore.swift
-        Sources/Vorssaint/Services/Recorder/RecorderPresetImageStore.swift
-        Sources/Vorssaint/Services/Recorder/RecorderMotion.swift
-        Sources/Vorssaint/Services/Recorder/RecorderPointerTrack.swift
-        Sources/Vorssaint/Services/Recorder/RecorderTypingTrack.swift
-        Sources/Vorssaint/Services/Recorder/RecorderTimeline.swift
-        Sources/Vorssaint/Services/Recorder/RecorderTextOverlay.swift
-        Sources/Vorssaint/Services/Recorder/RecorderImageOverlay.swift
-        Sources/Vorssaint/Services/Recorder/RecorderBlurRegion.swift
-        Sources/Vorssaint/Services/Recorder/RecorderEditDocument.swift
-        Sources/Vorssaint/Core/AppInfo.swift
-        Sources/Vorssaint/Core/GlobalShortcut.swift
-        Sources/Vorssaint/Core/SymbolicHotKeys.swift
-        Sources/Vorssaint/Services/SystemShortcutTakeoverSupport.swift
-        Sources/Vorssaint/Core/Localization.swift
-        Sources/Vorssaint/Core/Localizations/Strings+*.swift
-        Sources/Vorssaint/Core/FeatureStrings.swift
-        Sources/Vorssaint/Core/KillProcessStrings.swift
-        Sources/Vorssaint/Core/PortManagerStrings.swift
-        Sources/Vorssaint/Core/WhatsAppDownloadStrings.swift
-        Sources/Vorssaint/Core/WhatsAppOrganizerStrings.swift
-        Sources/Vorssaint/Core/ReleaseNotes.swift
-        Sources/Vorssaint/Core/ReleaseDigest.swift
-        Sources/Vorssaint/Core/ReleaseChangeAliases.swift
-        Sources/Vorssaint/Core/WhatsNewStrings.swift
-        Sources/Vorssaint/Core/URLCleaning.swift
-        Sources/Vorssaint/Services/URLCleanerLinkMetadata.swift
-        Sources/Vorssaint/Services/GeneralPasteboardAccess.swift
-        Sources/Vorssaint/Services/Clipboard/ClipboardHistoryWrite.swift
-        Sources/Vorssaint/Services/Audio/AirPlayRouteManager.swift
-        Sources/Vorssaint/Services/Audio/MixerRoutingSupport.swift
-        Sources/Vorssaint/Services/Audio/MusicLaunchSupport.swift
-        Sources/Vorssaint/Services/Bluetooth/BluetoothSleepSupport.swift
-        Sources/Vorssaint/UI/MenuPanel/MixerPercentNativeTextField.swift
-        Sources/Vorssaint/UI/MenuPanel/MixerAppDragSource.swift
-        Sources/Vorssaint/Services/Audio/BoostLimiter.swift
-        Sources/Vorssaint/Services/Audio/MixerRender.swift
-        Sources/Vorssaint/Services/Audio/PreciseVolumeRollerSupport.swift
-        Sources/Vorssaint/Services/DockPreview/DockPreviewSupport.swift
-        Sources/Vorssaint/Services/DockPreview/DockAutohideHold.swift
-        Sources/Vorssaint/Services/SpacesOrder/SpacesOrderHold.swift
-        Sources/Vorssaint/Services/Homebrew/HomebrewSupport.swift
-        Sources/Vorssaint/Services/Homebrew/HomebrewEnvironment.swift
-        Sources/Vorssaint/Services/Homebrew/HomebrewManager.swift
-        Sources/Vorssaint/UI/MenuPanel/PanelHomebrewFilterPicker.swift
-        Sources/Vorssaint/UI/HomebrewOperationStatusView.swift
-        Sources/Vorssaint/Services/AppUpdates/AppUpdatesSupport.swift
-        Sources/Vorssaint/Services/AppUpdates/AppUpdateFeedSupport.swift
-        Sources/Vorssaint/Core/AppUpdateStrings.swift
-        Sources/Vorssaint/Core/DiskImageInstallerStrings.swift
-        Sources/Vorssaint/Services/DiskImageInstaller/DiskImageInstallerSupport.swift
-        Sources/Vorssaint/UI/NonModalAlert.swift
-        Sources/Vorssaint/Services/Clipboard/ClipboardHistorySupport.swift
-        Sources/Vorssaint/Services/ThumbnailCache.swift
-        Sources/Vorssaint/Core/ColorValue.swift
-        Sources/Vorssaint/Services/Clipboard/ClipboardAutoClearSupport.swift
-        Sources/Vorssaint/Services/AutoQuit/AutoQuitSupport.swift
-        Sources/Vorssaint/Core/AutoQuitDockAppsStrings.swift
-        Sources/Vorssaint/Services/Shelf/ShelfSupport.swift
-        Sources/Vorssaint/Services/Shelf/ShelfFilePromiseTransfer.swift
-        Sources/Vorssaint/Core/ShelfPromiseDeliveryStrings.swift
-        Sources/Vorssaint/Services/Finder/FinderRenameSupport.swift
-        Sources/Vorssaint/Services/Update/UpdateInstallerSupport.swift
-        Sources/Vorssaint/Services/Update/UpdateServiceSupport.swift
-        Sources/Vorssaint/Services/InstalledApps.swift
-        Sources/Vorssaint/Services/LaunchAtLoginSupport.swift
-        Sources/Vorssaint/UI/Settings/SettingsSearchSupport.swift
-        Sources/Vorssaint/UI/Settings/SettingsSidebarSupport.swift
-        Sources/Vorssaint/UI/Settings/FeatureVisibilitySupport.swift
-        Sources/Vorssaint/UI/Onboarding/WhatsNewSupport.swift
-        Sources/Vorssaint/UI/Settings/SettingsWindow.swift
-        Sources/Vorssaint/Core/SettingsNavigationStrings.swift
-        Sources/Vorssaint/App/MenuBarSpacingSupport.swift
-        Sources/Vorssaint/App/MenuBarAllowanceSupport.swift
-        Sources/Vorssaint/App/ReopenRequestSupport.swift
-        Sources/Vorssaint/App/StatusItemAnchorSupport.swift
-        Sources/Vorssaint/Services/DockClick/DockClickSupport.swift
-        Sources/Vorssaint/Services/Finder/CutPasteProgressSupport.swift
-        Sources/Vorssaint/Services/Finder/CutPastePrivilegeSupport.swift
-        Sources/Vorssaint/Services/Finder/FinderPasteImageSupport.swift
-        Sources/Vorssaint/Services/MiddleClick/MiddleClickSupport.swift
-        Sources/Vorssaint/Services/MouseNavigation/MouseNavigationSupport.swift
-        Sources/Vorssaint/Services/MouseNavigation/MouseNavigationKeys.swift
-        Sources/Vorssaint/Services/MouseButtons/MouseButtonShortcutSupport.swift
-        Sources/Vorssaint/Services/MouseButtons/MouseSpacesGestureSupport.swift
-        Sources/Vorssaint/Services/MouseClickDebounce/MouseClickDebounceSupport.swift
-        Sources/Vorssaint/Services/MouseExceptions/MouseAppExceptionSupport.swift
-        Sources/Vorssaint/Services/MouseExceptions/MouseAppExceptions.swift
-        Sources/Vorssaint/Services/WindowServerSupport.swift
-        Sources/Vorssaint/Services/WindowMaximizerSupport.swift
-        Sources/Vorssaint/Core/MouseButtonStrings.swift
-        Sources/Vorssaint/Core/MouseClickDebounceStrings.swift
-        Sources/Vorssaint/Core/MouseExceptionStrings.swift
-        Sources/Vorssaint/Core/ClipboardIgnoredAppsStrings.swift
-        Sources/Vorssaint/Core/ClipboardRetentionStrings.swift
-        Sources/Vorssaint/Core/WindowLayoutIgnoredAppsStrings.swift
-        Sources/Vorssaint/Services/WindowLayout/WindowLayoutIgnoredApps.swift
-        Sources/Vorssaint/Core/WindowPreviewExclusionStrings.swift
-        Sources/Vorssaint/Core/WindowMaximizerExclusionStrings.swift
-        Sources/Vorssaint/Core/DiskExclusionStrings.swift
-        Sources/Vorssaint/Core/SwitcherAppRulesStrings.swift
-        Sources/Vorssaint/Services/QuickTools/QuickToolsSupport.swift
-        Sources/Vorssaint/Services/CommandBar/CommandBarSupport.swift
-        Sources/Vorssaint/Services/CommandBar/CommandBarPreferences.swift
-        Sources/Vorssaint/Services/CommandBar/CommandBarUnitCatalog.swift
-        Sources/Vorssaint/Services/CommandBar/CommandBarExpressions.swift
-        Sources/Vorssaint/Services/CommandBar/CommandBarCalculator.swift
-        Sources/Vorssaint/Services/CommandBar/CommandBarColors.swift
-        Sources/Vorssaint/Services/CommandBar/CommandBarEmoji.swift
-        Sources/Vorssaint/Services/CommandBar/CommandBarLinks.swift
-        Sources/Vorssaint/Services/CommandBar/CommandBarDates.swift
-        Sources/Vorssaint/Services/CommandBar/CommandBarRowShortcuts.swift
-        Sources/Vorssaint/Services/CommandBar/CommandBarSystemSettingsSupport.swift
-        Sources/Vorssaint/Services/CommandBar/CommandBarFileSearchSupport.swift
-        Sources/Vorssaint/Services/CommandBar/CommandBarQueryMemory.swift
-        Sources/Vorssaint/Services/SpotlightNamesSupport.swift
-        Sources/Vorssaint/Services/QuickTools/MicMuteSupport.swift
-        Sources/Vorssaint/Services/QuickTools/QuickTogglesSupport.swift
-        Sources/Vorssaint/Services/QuickTools/ScreenshotCapturePolicy.swift
-        Sources/Vorssaint/Services/QuickTools/ScreenshotSupport.swift
-        Sources/Vorssaint/Services/QuickTools/ScreenshotCanvasSupport.swift
-        Sources/Vorssaint/Services/QuickTools/ScreenshotImageImport.swift
-        Sources/Vorssaint/Services/Media/MediaImageProcessing.swift
-        Sources/Vorssaint/Services/QuickTools/ScreenshotImageFile.swift
-        Sources/Vorssaint/UI/Settings/ScreenCaptureToolPicker.swift
-        Sources/Vorssaint/UI/Settings/MonitorToken.swift
-        Sources/Vorssaint/Services/QuickTools/ScreenshotRenderer.swift
-        Sources/Vorssaint/Services/QuickTools/ScreenshotImageLayerRendering.swift
-        Sources/Vorssaint/Services/QuickTools/RecentCaptureStore.swift
-        Sources/Vorssaint/Services/QuickTools/ScreenshotSharingSupport.swift
-        Sources/Vorssaint/Services/QuickTools/WindowActivationPolicy.swift
-        Sources/Vorssaint/Services/KeyboardDebounce/KeyboardDebounceSupport.swift
-        Sources/Vorssaint/Services/SuperKey/SuperKeySupport.swift
-        Sources/Vorssaint/Services/SuperKey/SuperKeyMappingGuard.swift
-        Sources/Vorssaint/Core/SuperKeyStrings.swift
-        Sources/Vorssaint/Core/InputSourceSelection.swift
-        Sources/Vorssaint/Services/SessionActivity.swift
-        Sources/Vorssaint/Services/SessionActivitySupport.swift
-        Sources/Vorssaint/Services/EventTimestamp.swift
-        Sources/Vorssaint/Services/OwnKeyEvent.swift
-        Sources/Vorssaint/Services/ScrollWheelSupport.swift
-        Sources/Vorssaint/Services/HorizontalWheelScrolling.swift
-        Sources/Vorssaint/UI/DragSelectionWheel.swift
-        Sources/Vorssaint/Services/SmoothScrollSupport.swift
-        Sources/Vorssaint/Services/MouseAcceleration/MouseAccelerationSupport.swift
-        Sources/Vorssaint/Services/FocusFollowsMouse/FocusFollowsMouseSupport.swift
-        Sources/Vorssaint/Services/AssistiveKeyboard.swift
-        Sources/Vorssaint/Services/Switcher/SwitcherModels.swift
-        Sources/Vorssaint/Services/Switcher/WindowServerCaptureQueue.swift
-        Sources/Vorssaint/Services/Switcher/SwitcherSupport.swift
-        Sources/Vorssaint/Services/Switcher/SwitcherExclusiveFullscreenWatch.swift
-        Sources/Vorssaint/Services/Switcher/SpaceHopSupport.swift
-        Sources/Vorssaint/Services/Switcher/WindowUseOrder.swift
-        Sources/Vorssaint/Services/Switcher/SwitcherFocusBurst.swift
-        Sources/Vorssaint/Services/Switcher/WindowEnumeratorAccessibilityPrefetch.swift
-        Sources/Vorssaint/Services/Metrics/MetricFormat.swift
-        Sources/Vorssaint/Services/Metrics/VMStatisticsDecoder.swift
-        Sources/Vorssaint/Services/KeepAwakeAutomationSupport.swift
-        Sources/Vorssaint/Services/SudoersSupport.swift
-        Sources/Vorssaint/Services/Metrics/BatteryTimeSupport.swift
-        Sources/Vorssaint/Services/Metrics/BatteryPowerSupport.swift
-        Sources/Vorssaint/Services/BoundedProcessRunner.swift
-        Sources/Vorssaint/Services/DetachedProcess.swift
-        Sources/Vorssaint/Services/ShellSupport.swift
-        Sources/Vorssaint/Services/PortManager/PortManagerSupport.swift
-        Sources/Vorssaint/Services/Metrics/NetworkProcessSupport.swift
-        Sources/Vorssaint/Services/Metrics/NetworkSampler.swift
-        Sources/Vorssaint/Services/Metrics/NetworkAddressService.swift
-        Sources/Vorssaint/Services/Metrics/SpeedTest.swift
-        Sources/Vorssaint/Services/Metrics/PeripheralBatterySampler.swift
-        Sources/Vorssaint/Services/Metrics/PeripheralBatterySupport.swift
-        Sources/Vorssaint/Services/Metrics/DiskSupport.swift
-        Sources/Vorssaint/Services/Metrics/MonitorSamplingPolicy.swift
-        Sources/Vorssaint/Services/Metrics/USBDeviceSampler.swift
-        Sources/Vorssaint/Services/Metrics/CPUCoreSampler.swift
-        Sources/Vorssaint/Services/Metrics/MaxCapacityProbe.swift
-        Sources/Vorssaint/Services/Metrics/TemperatureSensorSelector.swift
-        Sources/Vorssaint/Services/Metrics/SustainedAlertGate.swift
-        Sources/Vorssaint/Services/WindowLayout/WindowLayoutSupport.swift
-        Sources/Vorssaint/Services/WindowLayout/WindowStageManagerSupport.swift
-        Sources/Vorssaint/Core/WindowStageManagerStrings.swift
-        Sources/Vorssaint/Core/WindowEdgeSnapRestoreStrings.swift
-        Sources/Vorssaint/Services/WindowLayout/WindowGestureSupport.swift
-        Sources/Vorssaint/Core/WindowDirectionalStrings.swift
-        Sources/Vorssaint/Core/PointerDisplayStrings.swift
-        Sources/Vorssaint/Core/GraphScaleStrings.swift
-        Sources/Vorssaint/Core/NotchLowBatteryStrings.swift
-        Sources/Vorssaint/Services/CleaningMode/CleaningUnlockCounter.swift
-        Sources/Vorssaint/Services/CleaningMode/CleaningMouseReleaseGate.swift
-        Sources/Vorssaint/Services/Display/ExtraBrightnessSupport.swift
-        Sources/Vorssaint/Services/Display/BrightnessSupport.swift
-        Sources/Vorssaint/Services/Display/MonitorVolumeKeySettings.swift
-        Sources/Vorssaint/Services/Display/LidDimmingSupport.swift
-        Sources/Vorssaint/Services/Cleaner/CleanerSupport.swift
-        Sources/Vorssaint/Services/Cleaner/CleanerPolicy.swift
-        Sources/Vorssaint/Services/Cleaner/CleanerSchedule.swift
-        Sources/Vorssaint/Services/Uninstall/UninstallerSupport.swift
-        Sources/Vorssaint/Services/ManagedDownloads/WhatsAppDownloadSupport.swift
-        Sources/Vorssaint/Core/SecureInputSupport.swift
+        Sources/MacKit/Services/Finder/FinderNewFileCreator.swift
+        Sources/MacKit/Core/CommandBarStrings.swift
+        Sources/MacKit/Core/FeedbackStrings.swift
+        Sources/MacKit/Core/RadialMenuStrings.swift
+        Sources/MacKit/Core/MenuBarAppearanceStrings.swift
+        Sources/MacKit/Core/AppAppearance.swift
+        Sources/MacKit/Core/AppearanceStrings.swift
+        Sources/MacKit/Core/GeneralSettingsStrings.swift
+        Sources/MacKit/Core/SettingsPageStrings.swift
+        Sources/MacKit/Core/BatteryTimeStrings.swift
+        Sources/MacKit/Core/CPUCoreStrings.swift
+        Sources/MacKit/Core/MonitorLayoutStrings.swift
+        Sources/MacKit/Core/KeepAwakeStrings.swift
+        Sources/MacKit/Core/BluetoothSleepStrings.swift
+        Sources/MacKit/Core/PermissionGuideStrings.swift
+        Sources/MacKit/Core/FanControlStrings.swift
+        Sources/MacKit/Core/ConnectedDevicesStrings.swift
+        Sources/MacKit/Services/FanControl/FanControlSupport.swift
+        Sources/MacKit/Services/FanControl/FanControlResumeSupport.swift
+        Sources/MacKit/Services/Snippets/TextSnippetSupport.swift
+        Sources/MacKit/Services/RadialMenu/RadialMenuSupport.swift
+        Sources/MacKit/Services/QuickTools/ScratchpadSupport.swift
+        Sources/MacKit/Services/QuickTools/ScratchpadStore.swift
+        Sources/MacKit/Services/KillProcess/KillProcessSupport.swift
+        Sources/MacKit/Services/Recorder/RecorderSupport.swift
+        Sources/MacKit/Services/Recorder/RecorderSampleTiming.swift
+        Sources/MacKit/Services/Recorder/RecorderWriter.swift
+        Sources/MacKit/Services/Recorder/RecorderCaptureEngine.swift
+        Sources/MacKit/Core/RecorderExportStrings.swift
+        Sources/MacKit/Core/RecorderExportFormatStrings.swift
+        Sources/MacKit/Services/Recorder/RecorderComposer.swift
+        Sources/MacKit/Services/Recorder/RecorderComposerPlan.swift
+        Sources/MacKit/Services/Recorder/RecorderCursorSprite.swift
+        Sources/MacKit/Services/Recorder/RecorderTextRenderer.swift
+        Sources/MacKit/Services/Recorder/RecorderImageRenderer.swift
+        Sources/MacKit/Services/Recorder/RecorderExporter.swift
+        Sources/MacKit/Services/Recorder/RecorderGIFClipboard.swift
+        Sources/MacKit/Services/Recorder/RecorderGIFWriter.swift
+        Sources/MacKit/Services/Recorder/RecorderFastGIFWriter.swift
+        Sources/MacKit/Services/Recorder/RecorderGIFWorkspace.swift
+        Sources/MacKit/Services/Recorder/RecorderComposition.swift
+        Sources/MacKit/Services/Recorder/RecordingSharingSupport.swift
+        Sources/MacKit/Services/PrivateFileStore.swift
+        Sources/MacKit/Services/Recorder/RecorderTakeStore.swift
+        Sources/MacKit/Services/Recorder/RecorderPresetImageStore.swift
+        Sources/MacKit/Services/Recorder/RecorderMotion.swift
+        Sources/MacKit/Services/Recorder/RecorderPointerTrack.swift
+        Sources/MacKit/Services/Recorder/RecorderTypingTrack.swift
+        Sources/MacKit/Services/Recorder/RecorderTimeline.swift
+        Sources/MacKit/Services/Recorder/RecorderTextOverlay.swift
+        Sources/MacKit/Services/Recorder/RecorderImageOverlay.swift
+        Sources/MacKit/Services/Recorder/RecorderBlurRegion.swift
+        Sources/MacKit/Services/Recorder/RecorderEditDocument.swift
+        Sources/MacKit/Core/AppInfo.swift
+        Sources/MacKit/Core/GlobalShortcut.swift
+        Sources/MacKit/Core/SymbolicHotKeys.swift
+        Sources/MacKit/Services/SystemShortcutTakeoverSupport.swift
+        Sources/MacKit/Core/Localization.swift
+        Sources/MacKit/Core/Localizations/Strings+*.swift
+        Sources/MacKit/Core/FeatureStrings.swift
+        Sources/MacKit/Core/KillProcessStrings.swift
+        Sources/MacKit/Core/PortManagerStrings.swift
+        Sources/MacKit/Core/WhatsAppDownloadStrings.swift
+        Sources/MacKit/Core/WhatsAppOrganizerStrings.swift
+        Sources/MacKit/Core/ReleaseNotes.swift
+        Sources/MacKit/Core/ReleaseDigest.swift
+        Sources/MacKit/Core/ReleaseChangeAliases.swift
+        Sources/MacKit/Core/WhatsNewStrings.swift
+        Sources/MacKit/Core/URLCleaning.swift
+        Sources/MacKit/Services/URLCleanerLinkMetadata.swift
+        Sources/MacKit/Services/GeneralPasteboardAccess.swift
+        Sources/MacKit/Services/Clipboard/ClipboardHistoryWrite.swift
+        Sources/MacKit/Services/Audio/AirPlayRouteManager.swift
+        Sources/MacKit/Services/Audio/MixerRoutingSupport.swift
+        Sources/MacKit/Services/Audio/MusicLaunchSupport.swift
+        Sources/MacKit/Services/Bluetooth/BluetoothSleepSupport.swift
+        Sources/MacKit/UI/MenuPanel/MixerPercentNativeTextField.swift
+        Sources/MacKit/UI/MenuPanel/MixerAppDragSource.swift
+        Sources/MacKit/Services/Audio/BoostLimiter.swift
+        Sources/MacKit/Services/Audio/MixerRender.swift
+        Sources/MacKit/Services/Audio/PreciseVolumeRollerSupport.swift
+        Sources/MacKit/Services/DockPreview/DockPreviewSupport.swift
+        Sources/MacKit/Services/DockPreview/DockAutohideHold.swift
+        Sources/MacKit/Services/SpacesOrder/SpacesOrderHold.swift
+        Sources/MacKit/Services/Homebrew/HomebrewSupport.swift
+        Sources/MacKit/Services/Homebrew/HomebrewEnvironment.swift
+        Sources/MacKit/Services/Homebrew/HomebrewManager.swift
+        Sources/MacKit/UI/MenuPanel/PanelHomebrewFilterPicker.swift
+        Sources/MacKit/UI/HomebrewOperationStatusView.swift
+        Sources/MacKit/Services/AppUpdates/AppUpdatesSupport.swift
+        Sources/MacKit/Services/AppUpdates/AppUpdateFeedSupport.swift
+        Sources/MacKit/Core/AppUpdateStrings.swift
+        Sources/MacKit/Core/DiskImageInstallerStrings.swift
+        Sources/MacKit/Services/DiskImageInstaller/DiskImageInstallerSupport.swift
+        Sources/MacKit/UI/NonModalAlert.swift
+        Sources/MacKit/Services/Clipboard/ClipboardHistorySupport.swift
+        Sources/MacKit/Services/ThumbnailCache.swift
+        Sources/MacKit/Core/ColorValue.swift
+        Sources/MacKit/Services/Clipboard/ClipboardAutoClearSupport.swift
+        Sources/MacKit/Services/AutoQuit/AutoQuitSupport.swift
+        Sources/MacKit/Core/AutoQuitDockAppsStrings.swift
+        Sources/MacKit/Services/Shelf/ShelfSupport.swift
+        Sources/MacKit/Services/Shelf/ShelfFilePromiseTransfer.swift
+        Sources/MacKit/Core/ShelfPromiseDeliveryStrings.swift
+        Sources/MacKit/Services/Finder/FinderRenameSupport.swift
+        Sources/MacKit/Services/Update/UpdateInstallerSupport.swift
+        Sources/MacKit/Services/Update/UpdateServiceSupport.swift
+        Sources/MacKit/Services/InstalledApps.swift
+        Sources/MacKit/Services/LaunchAtLoginSupport.swift
+        Sources/MacKit/UI/Settings/SettingsSearchSupport.swift
+        Sources/MacKit/UI/Settings/SettingsSidebarSupport.swift
+        Sources/MacKit/UI/Settings/FeatureVisibilitySupport.swift
+        Sources/MacKit/UI/Onboarding/WhatsNewSupport.swift
+        Sources/MacKit/UI/Settings/SettingsWindow.swift
+        Sources/MacKit/Core/SettingsNavigationStrings.swift
+        Sources/MacKit/App/MenuBarSpacingSupport.swift
+        Sources/MacKit/App/MenuBarAllowanceSupport.swift
+        Sources/MacKit/App/ReopenRequestSupport.swift
+        Sources/MacKit/App/StatusItemAnchorSupport.swift
+        Sources/MacKit/Services/DockClick/DockClickSupport.swift
+        Sources/MacKit/Services/Finder/CutPasteProgressSupport.swift
+        Sources/MacKit/Services/Finder/CutPastePrivilegeSupport.swift
+        Sources/MacKit/Services/Finder/FinderPasteImageSupport.swift
+        Sources/MacKit/Services/MiddleClick/MiddleClickSupport.swift
+        Sources/MacKit/Services/MouseNavigation/MouseNavigationSupport.swift
+        Sources/MacKit/Services/MouseNavigation/MouseNavigationKeys.swift
+        Sources/MacKit/Services/MouseButtons/MouseButtonShortcutSupport.swift
+        Sources/MacKit/Services/MouseButtons/MouseSpacesGestureSupport.swift
+        Sources/MacKit/Services/MouseClickDebounce/MouseClickDebounceSupport.swift
+        Sources/MacKit/Services/MouseExceptions/MouseAppExceptionSupport.swift
+        Sources/MacKit/Services/MouseExceptions/MouseAppExceptions.swift
+        Sources/MacKit/Services/WindowServerSupport.swift
+        Sources/MacKit/Services/WindowMaximizerSupport.swift
+        Sources/MacKit/Core/MouseButtonStrings.swift
+        Sources/MacKit/Core/MouseClickDebounceStrings.swift
+        Sources/MacKit/Core/MouseExceptionStrings.swift
+        Sources/MacKit/Core/ClipboardIgnoredAppsStrings.swift
+        Sources/MacKit/Core/ClipboardRetentionStrings.swift
+        Sources/MacKit/Core/WindowLayoutIgnoredAppsStrings.swift
+        Sources/MacKit/Services/WindowLayout/WindowLayoutIgnoredApps.swift
+        Sources/MacKit/Core/WindowPreviewExclusionStrings.swift
+        Sources/MacKit/Core/WindowMaximizerExclusionStrings.swift
+        Sources/MacKit/Core/DiskExclusionStrings.swift
+        Sources/MacKit/Core/SwitcherAppRulesStrings.swift
+        Sources/MacKit/Services/QuickTools/QuickToolsSupport.swift
+        Sources/MacKit/Services/CommandBar/CommandBarSupport.swift
+        Sources/MacKit/Services/CommandBar/CommandBarPreferences.swift
+        Sources/MacKit/Services/CommandBar/CommandBarUnitCatalog.swift
+        Sources/MacKit/Services/CommandBar/CommandBarExpressions.swift
+        Sources/MacKit/Services/CommandBar/CommandBarCalculator.swift
+        Sources/MacKit/Services/CommandBar/CommandBarColors.swift
+        Sources/MacKit/Services/CommandBar/CommandBarEmoji.swift
+        Sources/MacKit/Services/CommandBar/CommandBarLinks.swift
+        Sources/MacKit/Services/CommandBar/CommandBarDates.swift
+        Sources/MacKit/Services/CommandBar/CommandBarRowShortcuts.swift
+        Sources/MacKit/Services/CommandBar/CommandBarSystemSettingsSupport.swift
+        Sources/MacKit/Services/CommandBar/CommandBarFileSearchSupport.swift
+        Sources/MacKit/Services/CommandBar/CommandBarQueryMemory.swift
+        Sources/MacKit/Services/SpotlightNamesSupport.swift
+        Sources/MacKit/Services/QuickTools/MicMuteSupport.swift
+        Sources/MacKit/Services/QuickTools/QuickTogglesSupport.swift
+        Sources/MacKit/Services/QuickTools/ScreenshotCapturePolicy.swift
+        Sources/MacKit/Services/QuickTools/ScreenshotSupport.swift
+        Sources/MacKit/Services/QuickTools/ScreenshotCanvasSupport.swift
+        Sources/MacKit/Services/QuickTools/ScreenshotImageImport.swift
+        Sources/MacKit/Services/Media/MediaImageProcessing.swift
+        Sources/MacKit/Services/QuickTools/ScreenshotImageFile.swift
+        Sources/MacKit/UI/Settings/ScreenCaptureToolPicker.swift
+        Sources/MacKit/UI/Settings/MonitorToken.swift
+        Sources/MacKit/Services/QuickTools/ScreenshotRenderer.swift
+        Sources/MacKit/Services/QuickTools/ScreenshotImageLayerRendering.swift
+        Sources/MacKit/Services/QuickTools/RecentCaptureStore.swift
+        Sources/MacKit/Services/QuickTools/ScreenshotSharingSupport.swift
+        Sources/MacKit/Services/QuickTools/WindowActivationPolicy.swift
+        Sources/MacKit/Services/KeyboardDebounce/KeyboardDebounceSupport.swift
+        Sources/MacKit/Services/SuperKey/SuperKeySupport.swift
+        Sources/MacKit/Services/SuperKey/SuperKeyMappingGuard.swift
+        Sources/MacKit/Core/SuperKeyStrings.swift
+        Sources/MacKit/Core/InputSourceSelection.swift
+        Sources/MacKit/Services/SessionActivity.swift
+        Sources/MacKit/Services/SessionActivitySupport.swift
+        Sources/MacKit/Services/EventTimestamp.swift
+        Sources/MacKit/Services/OwnKeyEvent.swift
+        Sources/MacKit/Services/ScrollWheelSupport.swift
+        Sources/MacKit/Services/HorizontalWheelScrolling.swift
+        Sources/MacKit/UI/DragSelectionWheel.swift
+        Sources/MacKit/Services/SmoothScrollSupport.swift
+        Sources/MacKit/Services/MouseAcceleration/MouseAccelerationSupport.swift
+        Sources/MacKit/Services/FocusFollowsMouse/FocusFollowsMouseSupport.swift
+        Sources/MacKit/Services/AssistiveKeyboard.swift
+        Sources/MacKit/Services/Switcher/SwitcherModels.swift
+        Sources/MacKit/Services/Switcher/WindowServerCaptureQueue.swift
+        Sources/MacKit/Services/Switcher/SwitcherSupport.swift
+        Sources/MacKit/Services/Switcher/SwitcherExclusiveFullscreenWatch.swift
+        Sources/MacKit/Services/Switcher/SpaceHopSupport.swift
+        Sources/MacKit/Services/Switcher/WindowUseOrder.swift
+        Sources/MacKit/Services/Switcher/SwitcherFocusBurst.swift
+        Sources/MacKit/Services/Switcher/WindowEnumeratorAccessibilityPrefetch.swift
+        Sources/MacKit/Services/Metrics/MetricFormat.swift
+        Sources/MacKit/Services/Metrics/VMStatisticsDecoder.swift
+        Sources/MacKit/Services/KeepAwakeAutomationSupport.swift
+        Sources/MacKit/Services/SudoersSupport.swift
+        Sources/MacKit/Services/Metrics/BatteryTimeSupport.swift
+        Sources/MacKit/Services/Metrics/BatteryPowerSupport.swift
+        Sources/MacKit/Services/BoundedProcessRunner.swift
+        Sources/MacKit/Services/DetachedProcess.swift
+        Sources/MacKit/Services/ShellSupport.swift
+        Sources/MacKit/Services/PortManager/PortManagerSupport.swift
+        Sources/MacKit/Services/Metrics/NetworkProcessSupport.swift
+        Sources/MacKit/Services/Metrics/NetworkSampler.swift
+        Sources/MacKit/Services/Metrics/NetworkAddressService.swift
+        Sources/MacKit/Services/Metrics/SpeedTest.swift
+        Sources/MacKit/Services/Metrics/PeripheralBatterySampler.swift
+        Sources/MacKit/Services/Metrics/PeripheralBatterySupport.swift
+        Sources/MacKit/Services/Metrics/DiskSupport.swift
+        Sources/MacKit/Services/Metrics/MonitorSamplingPolicy.swift
+        Sources/MacKit/Services/Metrics/USBDeviceSampler.swift
+        Sources/MacKit/Services/Metrics/CPUCoreSampler.swift
+        Sources/MacKit/Services/Metrics/MaxCapacityProbe.swift
+        Sources/MacKit/Services/Metrics/TemperatureSensorSelector.swift
+        Sources/MacKit/Services/Metrics/SustainedAlertGate.swift
+        Sources/MacKit/Services/WindowLayout/WindowLayoutSupport.swift
+        Sources/MacKit/Services/WindowLayout/WindowStageManagerSupport.swift
+        Sources/MacKit/Core/WindowStageManagerStrings.swift
+        Sources/MacKit/Core/WindowEdgeSnapRestoreStrings.swift
+        Sources/MacKit/Services/WindowLayout/WindowGestureSupport.swift
+        Sources/MacKit/Core/WindowDirectionalStrings.swift
+        Sources/MacKit/Core/PointerDisplayStrings.swift
+        Sources/MacKit/Core/GraphScaleStrings.swift
+        Sources/MacKit/Core/NotchLowBatteryStrings.swift
+        Sources/MacKit/Services/CleaningMode/CleaningUnlockCounter.swift
+        Sources/MacKit/Services/CleaningMode/CleaningMouseReleaseGate.swift
+        Sources/MacKit/Services/Display/ExtraBrightnessSupport.swift
+        Sources/MacKit/Services/Display/BrightnessSupport.swift
+        Sources/MacKit/Services/Display/MonitorVolumeKeySettings.swift
+        Sources/MacKit/Services/Display/LidDimmingSupport.swift
+        Sources/MacKit/Services/Cleaner/CleanerSupport.swift
+        Sources/MacKit/Services/Cleaner/CleanerPolicy.swift
+        Sources/MacKit/Services/Cleaner/CleanerSchedule.swift
+        Sources/MacKit/Services/Uninstall/UninstallerSupport.swift
+        Sources/MacKit/Services/ManagedDownloads/WhatsAppDownloadSupport.swift
+        Sources/MacKit/Core/SecureInputSupport.swift
         Tests/*.swift
         build/generated-tests/*.swift
     )
@@ -645,7 +645,7 @@ if (( TEST )); then
     write_swift_output_file_map "$TEST_OUTPUT_FILE_MAP" "$TEST_OBJECT_DIR" "${TEST_SOURCES[@]}"
     echo "▸ Building & running tests against $(basename "$SDK")…"
     swiftc -Onone -incremental -enable-batch-mode -j "$(sysctl -n hw.logicalcpu)" \
-        -module-name VorssaintTests -output-file-map "$TEST_OUTPUT_FILE_MAP" \
+        -module-name MacKitTests -output-file-map "$TEST_OUTPUT_FILE_MAP" \
         -target "$TARGET" -sdk "$SDK" "${SDK_COMPAT_FLAGS[@]}" \
         "${VM_STATISTICS_COMPAT_FLAGS[@]}" "${CORE_AUDIO_TAP_FLAGS[@]}" "${GIF_CODEC_FLAGS[@]}" \
         "${TEST_SOURCES[@]}" "${GIF_CODEC_OBJECTS[@]}" -o build/metrics-tests
@@ -662,7 +662,7 @@ if (( TEST )); then
 fi
 
 echo "▸ Compiling ($BUILD_CONFIGURATION) against $(basename "$SDK")…"
-APP_SOURCES=(Sources/Vorssaint/**/*.swift)
+APP_SOURCES=(Sources/MacKit/**/*.swift)
 if (( ! DEV )); then
     # A release starts from an empty build directory, so nothing an earlier
     # build left behind (an old icon catalog, a staged bundle) can reach it.
@@ -690,32 +690,32 @@ echo "▸ Compiling Finder New File extension…"
 swiftc -O -parse-as-library -application-extension -emit-executable \
     -target "$TARGET" -sdk "$SDK" "${SDK_COMPAT_FLAGS[@]}" "${BUILD_VARIANT_FLAGS[@]}" \
     Sources/FinderNewFileExtension/FinderNewFileExtension.swift \
-    Sources/Vorssaint/Core/FinderNewFileSupport.swift \
-    Sources/Vorssaint/Core/FinderNewFileStrings.swift \
-    Sources/Vorssaint/Core/FinderQuickActionsSupport.swift \
-    Sources/Vorssaint/Core/FinderQuickActionsStrings.swift \
+    Sources/MacKit/Core/FinderNewFileSupport.swift \
+    Sources/MacKit/Core/FinderNewFileStrings.swift \
+    Sources/MacKit/Core/FinderQuickActionsSupport.swift \
+    Sources/MacKit/Core/FinderQuickActionsStrings.swift \
     -framework AppKit -framework FinderSync -Xlinker -e -Xlinker _NSExtensionMain \
-    -o build/VorssaintFinderNewFile
+    -o build/MacKitFinderNewFile
 
 echo "▸ Compiling protected fan helper…"
 swiftc -O -target "$TARGET" -sdk "$SDK" "${SDK_COMPAT_FLAGS[@]}" "${BUILD_VARIANT_FLAGS[@]}" \
-    Sources/Vorssaint/Services/FanControl/FanControlSupport.swift \
-    Sources/Vorssaint/Services/FanControl/FanControlXPC.swift \
-    Sources/Vorssaint/Services/SystemMonitor/SMCClient.swift \
-    Sources/Vorssaint/Services/Metrics/TemperatureSensorSelector.swift \
-    Sources/Vorssaint/Services/FanControl/FanControlHardware.swift \
+    Sources/MacKit/Services/FanControl/FanControlSupport.swift \
+    Sources/MacKit/Services/FanControl/FanControlXPC.swift \
+    Sources/MacKit/Services/SystemMonitor/SMCClient.swift \
+    Sources/MacKit/Services/Metrics/TemperatureSensorSelector.swift \
+    Sources/MacKit/Services/FanControl/FanControlHardware.swift \
     Sources/FanControlHelper/main.swift \
     -o "build/$FAN_HELPER_ID"
 "build/$FAN_HELPER_ID" --selftest
 
 echo "▸ Compiling Now Playing adapter…"
 swiftc -O -target "$TARGET" -sdk "$SDK" "${SDK_COMPAT_FLAGS[@]}" -emit-library \
-    -module-name VorssaintNowPlaying \
+    -module-name MacKitNowPlaying \
     Sources/NowPlayingAdapter/NowPlayingAdapter.swift \
     Sources/NowPlayingAdapter/NowPlayingQueue.swift \
     Sources/NowPlayingAdapter/NowPlayingSelection.swift \
-    Sources/Vorssaint/Services/Notch/NotchPlaybackSource.swift \
-    Sources/Vorssaint/Services/Notch/NotchPlaybackCommand.swift \
+    Sources/MacKit/Services/Notch/NotchPlaybackSource.swift \
+    Sources/MacKit/Services/Notch/NotchPlaybackCommand.swift \
     -o "build/$NOW_PLAYING_ADAPTER"
 
 echo "▸ Generating app icon…"
@@ -763,12 +763,12 @@ mkdir -p "$STAGE/Contents/Frameworks"
 cp "build/$NOW_PLAYING_ADAPTER" "$STAGE/Contents/Frameworks/$NOW_PLAYING_ADAPTER"
 cp Resources/now-playing.pl "$STAGE/Contents/Resources/now-playing.pl"
 cp Resources/agent-prices.json "$STAGE/Contents/Resources/agent-prices.json"
-cp Resources/com.vorssaint.utils.fan-control.plist \
+cp Resources/com.dphonor.mackit.fan-control.plist \
     "$STAGE/Contents/Library/LaunchDaemons/$FAN_HELPER_ID.plist"
 cp Resources/Info.plist "$STAGE/Contents/Info.plist"
-FINDER_EXTENSION="$STAGE/Contents/PlugIns/VorssaintFinderNewFile.appex"
+FINDER_EXTENSION="$STAGE/Contents/PlugIns/MacKitFinderNewFile.appex"
 mkdir -p "$FINDER_EXTENSION/Contents/MacOS" "$FINDER_EXTENSION/Contents/Resources"
-cp build/VorssaintFinderNewFile "$FINDER_EXTENSION/Contents/MacOS/"
+cp build/MacKitFinderNewFile "$FINDER_EXTENSION/Contents/MacOS/"
 cp Resources/FinderNewFileExtension/Info.plist "$FINDER_EXTENSION/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $APP_BUNDLE_ID.finder-new-file" "$FINDER_EXTENSION/Contents/Info.plist"
 for lproj in Resources/FinderNewFileExtension/*.lproj(N); do
@@ -784,21 +784,21 @@ if (( DEV )); then
     # official app, with its own permissions, preferences and login item.
     /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $APP_BUNDLE_ID" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLName $APP_BUNDLE_ID.finder-new-file" "$STAGE/Contents/Info.plist"
-    /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 vorssaint-dev-new-file" "$STAGE/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 mackit-dev-new-file" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleName $APP_NAME" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $APP_NAME" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable $EXECUTABLE" "$STAGE/Contents/Info.plist"
     FAN_PLIST="$STAGE/Contents/Library/LaunchDaemons/$FAN_HELPER_ID.plist"
     /usr/libexec/PlistBuddy -c "Set :Label $FAN_HELPER_ID" "$FAN_PLIST"
     /usr/libexec/PlistBuddy -c "Set :BundleProgram Contents/Library/LaunchServices/$FAN_HELPER_ID" "$FAN_PLIST"
-    /usr/libexec/PlistBuddy -c "Delete :MachServices:com.vorssaint.utils.fan-control" "$FAN_PLIST"
+    /usr/libexec/PlistBuddy -c "Delete :MachServices:com.dphonor.mackit.fan-control" "$FAN_PLIST"
     /usr/libexec/PlistBuddy -c "Add :MachServices:$FAN_HELPER_ID bool true" "$FAN_PLIST"
     # Stamp the source commit + build time so the running dev app shows (in About)
     # exactly which code it was compiled from. Lets you verify it matches HEAD before
     # testing, instead of unknowingly running a stale build. Dev-only; never shipped.
     SHA="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
     [[ -n "$(git status --porcelain 2>/dev/null)" ]] && SHA="$SHA-dirty"
-    /usr/libexec/PlistBuddy -c "Add :VorssaintBuildCommit string '$SHA · $(date '+%Y-%m-%d %H:%M')'" "$STAGE/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Add :MacKitBuildCommit string '$SHA · $(date '+%Y-%m-%d %H:%M')'" "$STAGE/Contents/Info.plist"
     echo "  stamped dev build: $SHA"
 fi
 FAN_HELPER_VERSION="$(
@@ -809,7 +809,7 @@ FAN_HELPER_VERSION="$(
         | /usr/bin/awk '{print $1}' | /usr/bin/shasum -a 256 \
         | /usr/bin/awk '{print $1}'
 )"
-/usr/libexec/PlistBuddy -c "Add :VorssaintFanControlHelperVersion string '$FAN_HELPER_VERSION'" \
+/usr/libexec/PlistBuddy -c "Add :MacKitFanControlHelperVersion string '$FAN_HELPER_VERSION'" \
     "$STAGE/Contents/Info.plist"
 printf 'APPL????' > "$STAGE/Contents/PkgInfo"
 cp build/AppIcon.icns "$STAGE/Contents/Resources/AppIcon.icns"
@@ -838,7 +838,7 @@ xattr -c -r "$STAGE" 2>/dev/null || true
 #      notarization), the app's entitlements and a secure timestamp. Gives a
 #      stable, team-based designated requirement, so permissions persist across
 #      updates AND Gatekeeper shows no "unverified developer" warning.
-#   2. "Vorssaint Utils Signing" — the legacy stable self-signed identity, kept
+#   2. "MacKit Utils Signing" — the legacy stable self-signed identity, kept
 #      as a fallback so contributors without a Developer ID still get a constant
 #      designated requirement across their local builds.
 #   3. Ad-hoc — fresh clone with no identity at all.
@@ -1009,9 +1009,9 @@ if (( INSTALL )); then
     echo "▸ Installing into /Applications…"
     stop_process "$EXECUTABLE"
     # Only an official install replaces the pre-rename official apps. The
-    # Developer variant must coexist with them just as it does with Vorssaint.
+    # Developer variant must coexist with them just as it does with MacKit.
     if (( ! DEV )); then
-        for legacy in "Vorss:Vorss" "Vorssaint Utils:VorssaintUtils"; do
+        for legacy in "Vorss:Vorss" "MacKit Utils:MacKitUtils"; do
             name="${legacy%%:*}"; proc="${legacy##*:}"
             if [[ -d "/Applications/$name.app" ]]; then
                 stop_process "$proc"

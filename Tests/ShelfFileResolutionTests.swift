@@ -110,7 +110,7 @@ enum ShelfFileResolutionTests {
 
         // MARK: Removable volume
 
-        let volumeRoot = "/Volumes/VorssaintMissingVolume-\(UUID().uuidString)"
+        let volumeRoot = "/Volumes/MacKitMissingVolume-\(UUID().uuidString)"
         let volumePath = volumeRoot + "/photo.jpeg"
         let volumeCandidate = ShelfFileResolution.Candidate(
             id: UUID(), url: URL(fileURLWithPath: volumePath))

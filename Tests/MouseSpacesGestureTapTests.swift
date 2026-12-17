@@ -63,7 +63,7 @@ enum MouseSpacesGestureTapTests {
     }
 
     static func run(_ suite: TestSuite) {
-        let name = "com.vorssaint.tests.mouse-spaces-tap.\(UUID().uuidString)"
+        let name = "com.dphonor.mackit.tests.mouse-spaces-tap.\(UUID().uuidString)"
         let defaults = Foundation.UserDefaults(suiteName: name)!
         StandardDefaults.standard = defaults
         defer {

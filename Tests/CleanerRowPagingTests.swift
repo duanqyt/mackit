@@ -87,7 +87,7 @@ enum CleanerRowPagingTests {
                      "an open group starts with one small page of rows and grows a page at a time")
 
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("vorssaint-rows-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("mackit-rows-\(UUID().uuidString)", isDirectory: true)
         let leftovers = finds(5_000, in: "Preferences", category: .leftovers, recommended: false, root: root)
         let otherCaches = finds(40, in: "Caches/Other", category: .caches, recommended: false, root: root)
         let safeCaches = finds(3, in: "Caches/Safe", category: .caches, recommended: true, root: root)

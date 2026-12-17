@@ -1,18 +1,25 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/logo-dark.svg">
-    <img src="docs/assets/readme/logo.svg" width="220" alt="Vorssaint logo">
+    <img src="docs/assets/readme/logo.svg" width="220" alt="MacKit logo">
   </picture>
 </p>
 
-<h1 align="center">Vorssaint（个人维护版）</h1>
+<h1 align="center">MacKit</h1>
 
 <p align="center">
-  macOS 菜单栏工具箱 —— 基于 <a href="https://github.com/vorssaint/vorssaint-utils">vorssaint/vorssaint-utils</a> 的个人修改版<br>
-  保留上游全部功能，并加入快捷键速查、访达右键快捷操作、系统监控一页式面板等增强与修复。
+  macOS 菜单栏工具箱 —— 个人维护版，基于 <a href="https://github.com/vorssaint/vorssaint-utils">vorssaint/vorssaint-utils</a><br>
+  保留上游全部功能，并加入快捷键速查、Finder 右键快捷操作、系统监控一页式面板等增强与修复。
 </p>
 
-> 这是个人维护的源码树，不是上游官方发行版。官网、Discord、打赏与官方下载链接均属于上游项目，本仓库不提供预编译发行包。
+> MacKit 是一个独立的个人修改版：有自己的名称、图标、Bundle ID（`com.dphonor.mackit`）、签名身份、更新源与 Git 仓库，与上游 Vorssaint 官方无关。本仓库不提供预编译发行包。
+
+## 品牌与来源
+
+- **名称**：MacKit（macOS 菜单栏工具箱），标志为粗体字母 M 与右上角的红色通知点。
+- **Bundle ID**：正式版 `com.dphonor.mackit`；开发变体 `com.dphonor.mackit.dev`；访达扩展 `com.dphonor.mackit.finder-new-file`。
+- **更新源**：本仓库 `duanqyt/mackit` 的 GitHub Releases（当前未发布正式 Release，检查更新不会有可用版本）。
+- **上游归属**：源码来自 [Vorssaint](https://github.com/vorssaint/vorssaint-utils)（GPL-3.0-or-later）。源文件头部的原始版权声明按 GPL 要求原样保留；上游的商标与品牌资产约定见 [TRADEMARKS.md](TRADEMARKS.md)。本仓库的图标与标志为独立绘制，不再使用上游品牌图形。
 
 ## 本仓库相对上游的改动
 
@@ -24,7 +31,7 @@
   - 数据来源分三层并逐项标注：**菜单**（实时读取当前 App 菜单，包含 Apple 菜单与窗口平铺的 `fn` 组合；暂时置灰的命令仍会列出并标注「不可用」）、**应用**（访达、常见浏览器、常见终端的内置常见快捷键）、**通用**（macOS 系统快捷键、AppKit 常见约定、文本框与 Emacs 键位）。
   - 关闭「总览模式」后只显示当前按住的组合，并在右上角列出其他组合及数量。
   - 不拦截原快捷键、不抢焦点；轻点不触发；安全输入时自动隐藏；面板保持点击穿透。
-- **Finder 右键快捷操作** —— 通过 Vorssaint 现有访达扩展，在右键菜单中加入两个独立操作：
+- **Finder 右键快捷操作** —— 通过 MacKit 的访达扩展，在右键菜单中加入两个独立操作：
   - **在终端中打开**：文件夹进入自身；文件或包进入所在文件夹；窗口空白处进入当前文件夹；多选解析出多个目录时收进二级菜单。由主程序通过目录 URL 调用 `NSWorkspace` 打开终端，不拼接 shell 命令。
   - **复制绝对路径**：复制原始 POSIX 路径，多选按选择顺序每行一个、不附带换行；不解析符号链接、不做 shell 转义。剪贴板由沙盒内的扩展直接写入，主程序未运行时也能复制。
 
@@ -49,13 +56,13 @@
 - **应用管理**：应用更新检查、清理器、卸载器、Homebrew 管理、端口管理、消息下载整理。
 - **能耗与显示**：保持唤醒、显示器亮度与音量控制、XDR 额外亮度、睡眠断开蓝牙。
 
-上游完整介绍与更新日志见 [vorssaint/vorssaint-utils](https://github.com/vorssaint/vorssaint-utils) 和 [CHANGELOG.md](CHANGELOG.md)。
+上游完整介绍与更新日志见 [vorssaint/vorssaint-utils](https://github.com/vorssaint/vorssaint-utils) 和 [CHANGELOG.md](CHANGELOG.md)。本仓库不接入上游的在线反馈与临时分享链接服务器，相关功能在个人版中不会连接网络。
 
 ## 使用指南（本仓库新增功能）
 
 ### 快捷键速查
 
-1. 打开 Vorssaint 设置（从 Dock 图标重新打开应用也可进入设置；或点击菜单栏图标 → 设置）。
+1. 打开 MacKit 设置（从 Dock 图标重新打开应用也可进入设置；或点击菜单栏图标 → 设置）。
 2. 进入 **键盘快捷键 → 快捷键速查**；在侧边栏 `App` 分组下也有独立的「快捷键速查」入口。设置搜索或命令栏里搜「快捷键速查」/ `shortcut guide` 也可直达这一节。
 3. 打开「启用快捷键速查」，并按提示在「辅助功能」权限中授予访问权限；可随时点「预览提示面板」先看效果。
 4. 在任意 App 中按住 `⌘`、`⌥` 或 `⌃` 约 0.22 秒（可在 150–400 ms 间调整）即可展开；继续叠加 `⇧` 会切换当前组合。
@@ -64,9 +71,9 @@
 
 ### Finder 右键快捷操作
 
-1. 在 Vorssaint 设置中进入 **文件 → Finder 右键快捷操作**。
+1. 在 MacKit 设置中进入 **文件 → Finder 右键快捷操作**。
 2. 确认「显示“在终端中打开”」和「显示“复制绝对路径”」两个开关（默认均开启）。
-3. 确保访达扩展已启用：**系统设置 → 通用 → 登录项与扩展 → 访达 → Vorssaint**；设置页顶部的快捷按钮可以直接跳到这一页。
+3. 确保访达扩展已启用：**系统设置 → 通用 → 登录项与扩展 → 访达 → MacKit**；设置页顶部的快捷按钮可以直接跳到这一页。
 4. 在访达中右键文件、文件夹或窗口空白处即可看到对应菜单项。如果右键菜单没有立刻刷新，可在扩展页把开关关掉再打开，或按住 `Option` 右键程序坞里的访达图标并选择「重新开启」。
 
 ### 系统监控一页式面板
@@ -85,19 +92,19 @@
 **要求**：Apple Silicon Mac，macOS 14 Sonoma 或更新版本；只需 Xcode Command Line Tools。
 
 ```sh
-git clone https://github.com/duanqyt/vorssaint-utils.git
-cd vorssaint-utils
+git clone https://github.com/duanqyt/mackit.git
+cd mackit
 
-./build.sh                   # 构建 Release 产物到 build/stage/Vorssaint.app
-./build.sh --install         # 构建并安装到 /Applications/Vorssaint.app
+./build.sh                   # 构建 Release 产物到 build/stage/MacKit.app
+./build.sh --install         # 构建并安装到 /Applications/MacKit.app
 ./build.sh --dev --install   # 构建独立的 Developer 变体（与正式版共存）
 ```
 
 说明：
 
 - 本仓库不发布预编译包，也不提供 Homebrew cask；请从源码构建。
-- `--install` 会用本机稳定签名身份 `Vorssaint Utils Signing` 签名（不存在时会自动创建），辅助功能与访达扩展权限都绑定到该签名身份。更换签名身份后如权限显示异常，可执行 `tccutil reset Accessibility com.vorssaint.utils` 后重新授权。
-- 访达扩展复用上游的 `VorssaintFinderNewFile.appex`；主程序与扩展都在 `build/stage/Vorssaint.app` 内。
+- `--install` 会用本机稳定签名身份 `MacKit Utils Signing` 签名（不存在时会自动创建），辅助功能与访达扩展权限都绑定到该签名身份。更换签名身份后如权限显示异常，可执行 `tccutil reset Accessibility com.dphonor.mackit` 后重新授权。
+- 访达扩展名为 `MacKitFinderNewFile.appex`（Bundle ID `com.dphonor.mackit.finder-new-file`）；主程序与扩展都在 `build/stage/MacKit.app` 内。
 
 ## 权限与隐私
 
@@ -115,6 +122,6 @@ cd vorssaint-utils
 
 ## 上游与许可
 
-- 上游项目：[vorssaint/vorssaint-utils](https://github.com/vorssaint/vorssaint-utils)。本项目在其基础上做个人维护与修改，不代表上游官方立场。
-- 许可证：[GPL 3.0 或更新版本](LICENSE)，版权归 2026 Vorssaint 及本仓库修改者所有。
-- 许可证覆盖源代码；Vorssaint 的名称、图标与外观归上游所有，相关约定见 [TRADEMARKS.md](TRADEMARKS.md)。
+- 上游项目：[vorssaint/vorssaint-utils](https://github.com/vorssaint/vorssaint-utils)。MacKit 在其基础上做个人维护与修改，不代表上游官方立场。
+- 许可证：[GPL 3.0 或更新版本](LICENSE)，上游版权归 2026 Vorssaint 所有，本仓库修改部分归 MacKit 维护者所有。
+- 许可证覆盖源代码；上游 Vorssaint 的名称、图标与外观归上游所有，相关约定见 [TRADEMARKS.md](TRADEMARKS.md)。MacKit 使用独立的名称与自绘图形标识。

@@ -39,7 +39,7 @@ enum StartupGatingTests {
         suite.expect(!BrightnessSupport.hasDisplaysToRestore(stored: [Int.max]),
                      "a number past a display id is not a display")
 
-        let appDelegate = source("Sources/Vorssaint/App/AppDelegate.swift")
+        let appDelegate = source("Sources/MacKit/App/AppDelegate.swift")
         let launchStatements = appDelegate.split(separator: "\n")
             .map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: "\n")
         let repair = """
@@ -58,7 +58,7 @@ enum StartupGatingTests {
         suite.expect(appDelegate.contains("ShelfService.shared.statusItemFrameProvider") == false,
                      "launch never reaches the shared shelf service for an anchor")
 
-        let shelf = source("Sources/Vorssaint/Services/Shelf/ShelfService.swift")
+        let shelf = source("Sources/MacKit/Services/Shelf/ShelfService.swift")
         suite.expect(shelf.contains("static var statusItemFrameProvider"),
                      "the anchor lives on the type, so assigning it builds nothing")
         let anchoredReads = shelf.components(separatedBy: "Self.statusItemFrameProvider?()").count - 1
@@ -69,15 +69,15 @@ enum StartupGatingTests {
 
         // MARK: Command Bar drops rows without building a service
 
-        let runtime = source("Sources/Vorssaint/App/FeatureRuntime.swift")
+        let runtime = source("Sources/MacKit/App/FeatureRuntime.swift")
         let hubChangeLine = line(in: runtime, containing: "CommandBarService.shared.noteHubChange()")
         suite.expect(hubChangeLine?.contains("AppFeature.commandBar.isAvailable") == true,
                      "a Command Bar that is not installed is not asked about hub changes, got \(hubChangeLine ?? "nothing")")
 
-        let permissions = source("Sources/Vorssaint/Core/Permissions.swift")
+        let permissions = source("Sources/MacKit/Core/Permissions.swift")
         suite.expect(permissions.contains("calendarReader.refresh") && !permissions.contains("EKEventStore.authorizationStatus"),
                      "creating Permissions and refreshing it both use the background calendar check")
-        let agenda = source("Sources/Vorssaint/Services/Notch/NotchCalendarService.swift")
+        let agenda = source("Sources/MacKit/Services/Notch/NotchCalendarService.swift")
         let service = agenda.components(separatedBy: "final class NotchCalendarService:").last ?? ""
         suite.expect(service.contains("await reader.hasFullAccess") && !service.contains("EKEventStore.authorizationStatus"),
                      "the agenda rechecks access before publishing events without asking EventKit on the main thread")
@@ -119,7 +119,7 @@ enum StartupGatingTests {
 
     private static func testCommandBarShortcuts(_ suite: TestSuite) {
         typealias Fixture = UninstallerCommandBarCleanupTests
-        let domain = "com.vorssaint.tests.command-bar-startup.\(UUID())"
+        let domain = "com.dphonor.mackit.tests.command-bar-startup.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         Fixture.Preferences.standard = defaults
         defer {

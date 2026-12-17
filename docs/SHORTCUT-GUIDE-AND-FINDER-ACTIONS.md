@@ -1,6 +1,6 @@
 # Shortcut Guide and Finder Quick Actions
 
-Two built-in additions for Vorssaint. Neither changes Finder's own menu items and neither writes files.
+Two built-in additions for MacKit. Neither changes Finder's own menu items and neither writes files.
 
 ## Shortcut Guide
 
@@ -21,11 +21,11 @@ Settings → Keyboard Shortcuts → Shortcut guide.
 
 ## Finder quick actions
 
-Settings → Files → Finder quick actions. The shared Finder extension is `VorssaintFinderNewFile.appex`; the existing System Settings extension switch controls both this and New File. When the extension is off, the page shows the same warning and link as New File.
+Settings → Files → Finder quick actions. The shared Finder extension is `MacKitFinderNewFile.appex`; the existing System Settings extension switch controls both this and New File. When the extension is off, the page shows the same warning and link as New File.
 
 - **Open in Terminal**: folder → itself; file or package → enclosing folder; window/sidebar background → current folder; multiple resolved folders → submenu. The host opens Terminal with the folder URL through `NSWorkspace`; paths never pass through a shell.
 - **Copy Absolute Path**: background → current folder; selected items → one POSIX path per line (selection order, no trailing newline); a non-selected context target wins over stale selection. Symlinks/aliases are not resolved. Paths are written directly to `NSPasteboard.general` by the sandboxed extension, so copying works while the host is not running.
-- Menu presentation lives in a separate `quickActionsSnapshot` key in the existing read-only shared-preference domain. Terminal requests use the existing `vorssaint-new-file` / `vorssaint-dev-new-file` scheme and the existing sender audit-token check in `FinderNewFileSender`; requests expire after 60 seconds and are replay-protected.
+- Menu presentation lives in a separate `quickActionsSnapshot` key in the existing read-only shared-preference domain. Terminal requests use the existing `mackit-new-file` / `mackit-dev-new-file` scheme and the existing sender audit-token check in `FinderNewFileSender`; requests expire after 60 seconds and are replay-protected.
 - Both toggles default on (`finderTerminalEnabled`, `finderCopyPathEnabled`). Turning them off updates the extension menu on its next request, independent of the New File toggle.
 - Developer build helpers: `--open-finder-quick-actions` opens the page.
 

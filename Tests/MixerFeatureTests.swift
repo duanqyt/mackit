@@ -818,7 +818,7 @@ enum MixerFeatureTests {
         // pool, which is issue #971's exhaustion. Read as source text because
         // the engine lives in a file the test target does not compile.
         let mixerCode = (try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/Audio/AppVolumeMixer.swift",
+            contentsOfFile: "Sources/MacKit/Services/Audio/AppVolumeMixer.swift",
             encoding: .utf8)) ?? ""
         let teardownQueueSetup = mixerCode.range(of: "let teardownQueue").flatMap { start in
             mixerCode.range(of: "}()", range: start.upperBound..<mixerCode.endIndex)
@@ -1730,9 +1730,9 @@ enum MixerFeatureTests {
 
         // The panel is not compiled into this target. Pin the three attachment
         // sites for this regression instead of trying to parse arbitrary SwiftUI.
-        let panel = (try? String(contentsOfFile: "Sources/Vorssaint/UI/MenuPanel/MixerSection.swift",
+        let panel = (try? String(contentsOfFile: "Sources/MacKit/UI/MenuPanel/MixerSection.swift",
                                  encoding: .utf8)) ?? ""
-        let notch = (try? String(contentsOfFile: "Sources/Vorssaint/UI/Notch/NotchMixerView.swift",
+        let notch = (try? String(contentsOfFile: "Sources/MacKit/UI/Notch/NotchMixerView.swift",
                                  encoding: .utf8)) ?? ""
         suite.expect(panel.contains("mixer.resetVolume(for: app)")
                      && notch.components(separatedBy: "mixer.resetVolume(for: app)").count >= 3

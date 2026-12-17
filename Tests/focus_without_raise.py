@@ -30,7 +30,7 @@ import tempfile
 
 TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parent
-SERVICES = "Sources/Vorssaint/Services/"
+SERVICES = "Sources/MacKit/Services/"
 
 
 def production_source():
@@ -100,7 +100,7 @@ def main():
     if sys.platform != "darwin":
         print("SKIP: requires macOS.")
         return 2
-    with tempfile.TemporaryDirectory(prefix="vorssaint-focus-") as name:
+    with tempfile.TemporaryDirectory(prefix="mackit-focus-") as name:
         directory = Path(name)
         source = directory / "Production.swift"
         source.write_text(production_source())

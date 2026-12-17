@@ -14,3 +14,11 @@ could imply endorsement or official status.
 
 Do not present a modified build as Vorssaint or as an official release unless
 you have explicit permission from the project maintainer.
+
+## MacKit
+
+MacKit is an independent, unofficial personal fork of Vorssaint. It uses its
+own name, icon, bundle identifiers (`com.dphonor.mackit` and its sub-identifiers),
+signing identity and update feed, and is not affiliated with, endorsed by, or
+presented as an official Vorssaint release. The MacKit name and artwork are not
+part of the upstream Vorssaint trademark notice above.

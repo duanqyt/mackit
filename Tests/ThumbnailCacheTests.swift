@@ -220,7 +220,7 @@ enum ThumbnailCacheTests {
 
     private static func makeImages(count: Int, width: Int, height: Int) -> URL? {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("vorssaint-thumbnail-tests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("mackit-thumbnail-tests-\(UUID().uuidString)", isDirectory: true)
         guard (try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true))
         != nil else { return nil }
         let colorSpace = CGColorSpaceCreateDeviceRGB()

@@ -11,7 +11,7 @@ enum AppUsageMeasurementTests {
     static func run(_ suite: TestSuite) {
         let fm = FileManager.default
         let root = fm.temporaryDirectory
-            .appendingPathComponent("vorssaint-usage-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("mackit-usage-\(UUID().uuidString)", isDirectory: true)
         defer { try? fm.removeItem(at: root) }
         let fileCount = 12
         let fileSize = 64 * 1024
