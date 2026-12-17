@@ -153,16 +153,23 @@ struct MetricDetailView: View {
     @AppStorage(DefaultsKey.monitorInterval) private var monitorInterval = 2
     @AppStorage(DefaultsKey.networkSpeedUnit) private var speedUnit = NetworkSpeedUnit.bytes
     let kind: MetricDetailKind
+    /// The inline inspector on the System dashboard already shows the reading
+    /// that led here, so it can skip the large summary and keep the details.
+    var showsSummary = true
+    /// The island's detail pane is shorter than the panel page, so it asks for
+    /// fewer process rows instead of making the list its own long scroll.
+    var processLimit = 15
     @State private var processRows: [ProcessUsage] = []
     @State private var processRowsLoading = false
     @State private var lastProcessRefresh = Date.distantPast
     @State private var refreshSerial = 0
     @State private var networkMonitoringActive = false
-    private let processLimit = 15
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            summaryCard
+            if showsSummary {
+                summaryCard
+            }
             detailCard
             if kind == .network {
                 speedTestCard
@@ -370,16 +377,20 @@ struct MetricDetailView: View {
         let snapshot = monitor.snapshot
         switch kind {
         case .cpu:
-            return [
-                row(l10n.s.usageSection, snapshot.cpuUsage.map(MetricFormat.percent) ?? l10n.s.networkMeasuring),
-                row(l10n.s.temperatures, snapshot.cpuTemperature.map(formatTemperature) ?? l10n.s.monitorUnavailable),
-                row(l10n.s.systemUptime, SystemSection.uptimeString()),
-            ]
+            var rows = [row(l10n.s.cpuLabel,
+                            snapshot.cpuUsage.map(MetricFormat.percent) ?? l10n.s.networkMeasuring)]
+            if let temperature = snapshot.cpuTemperature {
+                rows.append(row(l10n.s.temperatures, formatTemperature(temperature)))
+            }
+            rows.append(row(l10n.s.systemUptime, SystemSection.uptimeString()))
+            return rows
         case .gpu:
-            return [
-                row(l10n.s.usageSection, snapshot.gpuUsage.map(MetricFormat.percent) ?? l10n.s.networkMeasuring),
-                row(l10n.s.temperatures, snapshot.gpuTemperature.map(formatTemperature) ?? l10n.s.monitorUnavailable),
-            ]
+            var rows = [row(l10n.s.gpuLabel,
+                            snapshot.gpuUsage.map(MetricFormat.percent) ?? l10n.s.networkMeasuring)]
+            if let temperature = snapshot.gpuTemperature {
+                rows.append(row(l10n.s.temperatures, formatTemperature(temperature)))
+            }
+            return rows
         case .memory:
             let metric = MonitorMemoryMetric.current
             let memoryValue = metric.value(in: snapshot)

@@ -124,17 +124,22 @@ struct NotchLayoutEditor: View {
                 }
                 .coordinateSpace(name: "island.editor")
             }
-            .frame(height: Self.canvasHeight)
-            .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: layout)
+            .frame(height: canvasHeight)
+            .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: actualHeight)
             Text(editor.layoutHint).font(.callout).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    /// The preview keeps the island's real proportions at half size, so the
-    /// canvas fits the tallest custom island with its bottom drop zone below.
+    /// The preview keeps the island's real proportions at half size. The
+    /// canvas follows the island's own height so the buttons stay close to it
+    /// instead of sitting above a tall empty tray.
     private static let previewScale: CGFloat = 0.5
-    private static let canvasHeight: CGFloat = NotchSize.heightRange.upperBound * previewScale + 20 + 58 + 2
+    private static let topRoom: CGFloat = 20
+    private static let bottomRoom: CGFloat = 58 + 2
+    /// Never taller than the room the largest custom island needs.
+    private static let maximumCanvasHeight: CGFloat =
+        NotchSize.heightRange.upperBound * previewScale + topRoom + bottomRoom
     private var layout: NotchSize { NotchSize(rawValue: size) ?? .spacious }
     /// The width the island opens the home page at, which the preview
     /// shows: a width set by hand, so the slider moves it, or under a preset
@@ -162,6 +167,13 @@ struct NotchLayoutEditor: View {
             controlsHaveMusic: items.contains(.music)).height
     }
 
+    /// Compact and spacious islands need only their own height plus the room
+    /// for the buttons below; the tallest custom size still fits inside the
+    /// maximum.
+    private var canvasHeight: CGFloat {
+        min(Self.maximumCanvasHeight,
+            Self.topRoom + actualHeight * Self.previewScale + Self.bottomRoom)
+    }
     /// A narrow window shrinks the whole island rather than only its width.
     private func scale(in canvas: CGSize) -> CGFloat {
         min(Self.previewScale, max(0.2, (canvas.width - 112) / actualWidth))

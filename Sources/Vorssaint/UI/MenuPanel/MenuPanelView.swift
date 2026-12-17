@@ -230,6 +230,7 @@ struct MenuPanelView: View {
                     section(for: activeSection, collapsible: false)
                 }
                 .frame(width: 308)
+                .padding(.bottom, 6)
             }
             .frame(width: 308, height: navigableScrollHeight)
 
@@ -271,12 +272,18 @@ struct MenuPanelView: View {
         return PanelLayout.order
     }
 
+    /// Network, disk and power now live on the System dashboard. Keeping their
+    /// old pages in the tab row made a normal check a page-flipping exercise.
+    private static let dashboardOnlySections: Set<PanelSectionID> = [.network, .disk, .power]
+
     private var visibleSections: [PanelSectionID] {
         orderedSections.filter(isSectionVisible)
+            .filter { !Self.dashboardOnlySections.contains($0) }
     }
 
     private var activeSection: PanelSectionID {
-        visibleSections.contains(selectedSection) ? selectedSection : (visibleSections.first ?? .keepAwake)
+        let requested = Self.dashboardOnlySections.contains(selectedSection) ? .system : selectedSection
+        return visibleSections.contains(requested) ? requested : (visibleSections.first ?? .keepAwake)
     }
 
     private var navigableScrollHeight: CGFloat {
@@ -341,15 +348,10 @@ struct MenuPanelView: View {
         case .keepAwake: KeepAwakeCard(collapsible: collapsible)
         case .brightness: if showBrightness { BrightnessSection(collapsible: collapsible) }
         case .mixer: if showMixer { mixerOrPrioritySection(collapsible: collapsible) }
-        case .system:
+        case .system, .network, .disk, .power:
             if showSystem || showNetwork || showDisk || showPower || showFanControl {
-                MonitorDashboardSection(collapsible: collapsible) {
-                    selectedMetric = $0
-                }
+                MonitorDashboardSection(collapsible: collapsible)
             }
-        case .network: if showNetwork { NetworkSection(collapsible: collapsible) }
-        case .disk: if showDisk { DiskSection(collapsible: collapsible) }
-        case .power: if showPower { PowerSection(collapsible: collapsible) }
         case .fanControl:
             // The popover retains its host after closing; detach the curve editor
             // so cooling heartbeats cannot keep laying out an unseen panel.
@@ -378,6 +380,9 @@ struct MenuPanelView: View {
     private func isSectionVisible(_ id: PanelSectionID) -> Bool {
         _ = (showKeepAwake, showBrightness, brightnessEnabled, showMixer, showSystem, showNetwork,
              showDisk, showPower, showFanControl, showUtilities, showControls, showToggles, showWallpaper)
+        if id == .system {
+            return showSystem || showNetwork || showDisk || showPower
+        }
         return PanelLayout.isVisibleInPanel(id)
     }
 

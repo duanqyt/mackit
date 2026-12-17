@@ -3149,8 +3149,12 @@ enum NotchTests {
             let geometry = NotchGeometry(screen: frames[0], safeAreaTop: 32, cameraWidth: 210, layout: layout)
             for module in NotchModule.allCases {
                 let content = geometry.contentSize(for: geometry.expandedSize(module: module)).height
-                suite.expect(content <= geometry.contentBudget && content > 0,
-                       "every page stays inside its preset's strip: \(layout) \(module)")
+                // System merged its overview and detail pages, so it keeps the
+                // readable page height the detail used to have; every other
+                // page still stays inside its preset's strip.
+                let limit = module == .system ? geometry.pageBudget : geometry.contentBudget
+                suite.expect(content <= limit && content > 0,
+                       "every page fits its height budget: \(layout) \(module)")
             }
             suite.expect(geometry.contentSize(for: geometry.expandedSize(module: .tools, panel: true)).height == geometry.pageBudget
                    && geometry.contentSize(for: geometry.expandedSize(module: .system, detail: true)).height == geometry.pageBudget

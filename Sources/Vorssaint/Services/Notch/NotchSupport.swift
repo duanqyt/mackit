@@ -2818,10 +2818,12 @@ struct NotchGeometry: Equatable {
                 let room = budget + (layout == .custom ? 0 : volume)
                 contentHeight = min(room, player + volume) + max(0, musicExtraHeight)
             case .system:
+                // The system page is one master-detail surface now: the rail
+                // lists every reading and the pane holds the selected one's
+                // graph and top consumers. A strip cannot hold both, so it
+                // takes the same readable page height as a detail.
                 let cards = max(0, systemCards)
-                contentHeight = min(budget, cards == 0 ? NotchLayout.emptyHeight
-                    : NotchLayout.railHeight(rows: systemRows(cards: cards), rowHeight: NotchLayout.systemCardHeight, spacing: NotchLayout.rowSpacing)
-                        + NotchLayout.systemHoverInset(width: contentWidth) * 2)
+                contentHeight = cards == 0 ? NotchLayout.emptyHeight : pageBudget
             case .tools:
                 guard let toolCount else { contentHeight = pageBudget; break }
                 contentHeight = min(budget, toolCount == 0 ? NotchLayout.emptyHeight
