@@ -13,6 +13,7 @@ enum FinderNewFileTests {
         checkIsolatedMainRunLoop(suite)
         checkQueuedCreation(suite)
         checkMenuDestination(suite)
+        checkQuickActionSelection(suite)
         checkMenuImages(suite)
         checkVolumeWatcher(suite)
         checkAtomicPublication(suite)
@@ -264,6 +265,30 @@ enum FinderNewFileTests {
         } catch {
             suite.expect(false, "new file fixture failed: \(error)")
         }
+    }
+
+    private static func checkQuickActionSelection(_ suite: TestSuite) {
+        let folder = URL(fileURLWithPath: "/tmp/example", isDirectory: true)
+        let file = folder.appendingPathComponent("a.txt")
+        let other = folder.appendingPathComponent("b.txt")
+        let single = FinderQuickActionResolver.selection(location: .items, target: folder, selection: [file])
+        suite.expect(single.urls.map(\.path) == [file.path] && !single.isContainer,
+                     "an item menu prefers the selected file over its container target")
+        let multiple = FinderQuickActionResolver.selection(location: .items, target: folder,
+                                                            selection: [file, other])
+        suite.expect(multiple.urls.map(\.path) == [file.path, other.path],
+                     "every selected item reaches the menu")
+        let empty = FinderQuickActionResolver.selection(location: .items, target: folder, selection: [])
+        suite.expect(empty.urls.map(\.path) == [folder.path],
+                     "an empty selection falls back to the target")
+        let container = FinderQuickActionResolver.selection(location: .container, target: folder, selection: [file])
+        suite.expect(container.urls.map(\.path) == [folder.path] && container.isContainer,
+                     "a container menu acts on its folder")
+        let directories = FinderQuickActionResolver.terminalDirectories(
+            location: .items, target: folder, selection: [file],
+            isDirectory: { $0.path == folder.path }, isPackage: { _ in false })
+        suite.expect(directories.map(\.path) == [folder.path],
+                     "terminal for a selected file opens its enclosing folder")
     }
 
     private static func checkMenuDestination(_ suite: TestSuite) {

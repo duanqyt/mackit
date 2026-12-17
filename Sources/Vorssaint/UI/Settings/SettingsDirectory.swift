@@ -117,6 +117,14 @@ enum SettingsDirectory {
                                 .general, sectionAnchor: .panelConfiguration),
                             title: s.menuBarSection, icon: "menubar.rectangle"), at: 1)
                     }
+                    if pageItem.page == .shortcuts {
+                        let guide = ShortcutGuideStrings.localized(language.rawValue)
+                        rows.insert(SettingsSidebarItem(
+                            id: .setting(.shortcutGuide),
+                            destination: FeatureSettingsDestination(
+                                .shortcuts, sectionAnchor: .shortcutGuide),
+                            title: guide.title, icon: "keyboard"), at: 1)
+                    }
                     if pageItem.page == .shortcuts, isAvailable(.brightness),
                        BrightnessService.keyboardLightIsSupported {
                         let destination = FeatureSettingsDestination(
@@ -232,6 +240,7 @@ enum SettingsDirectory {
         if state.hardware.keyboardLight {
             items.append(SettingsSearchSupport.keyboardBrightnessShortcutItem(language: language))
         }
+        items.append(SettingsSearchSupport.shortcutGuideItem(language: language))
         return items
     }
 
@@ -242,6 +251,7 @@ enum SettingsDirectory {
         -> [(title: String, items: [SettingsDirectoryItem])] {
         let categories = FeatureStrings.settingsCategories(language)
         let finderNewFile = FeatureStrings.finderNewFile(language)
+        let finderQuickActions = FinderQuickActionsStrings.localized(language.rawValue)
         let quitProtection = FeatureStrings.quitProtection(language)
         let brightness = FeatureStrings.brightness(language)
         let bluetooth = FeatureStrings.bluetoothSleep(language)
@@ -505,6 +515,15 @@ enum SettingsDirectory {
                                                  quitProtection.extraModifier]),
             ]),
             (categories.files, [
+                SettingsDirectoryItem(page: .finderQuickActions,
+                                      title: finderQuickActions.title,
+                                      icon: "terminal",
+                                      keywords: [finderQuickActions.description,
+                                                 finderQuickActions.enableTerminal,
+                                                 finderQuickActions.enableCopyPath,
+                                                 finderQuickActions.openInTerminalMenu,
+                                                 finderQuickActions.copyCurrentFolderPath,
+                                                 "Finder", "Terminal", "Absolute Path", "访达", "终端", "绝对路径"]),
                 SettingsDirectoryItem(page: .clipboard, title: FeatureStrings.clipboard(language).title,
                                        icon: "doc.on.clipboard",
                                        featureKeywords: [
@@ -646,7 +665,13 @@ enum SettingsDirectory {
                                                  FeatureStrings.radialMenu(language).mouseTriggerRequirement]),
             ]),
             (categories.app, [
-                SettingsDirectoryItem(page: .shortcuts, title: s.shortcutsPageTitle, icon: "command"),
+                SettingsDirectoryItem(page: .shortcuts, title: s.shortcutsPageTitle, icon: "command",
+                                      keywords: {
+                                          let guide = ShortcutGuideStrings.localized(language.rawValue)
+                                          return [guide.title, guide.description, guide.overviewToggle,
+                                                  guide.overviewCaption, guide.previewButton,
+                                                  "快捷键速查", "快捷键提示", "shortcut guide"]
+                                      }()),
                 SettingsDirectoryItem(page: .advanced, title: s.tabAdvanced, icon: "wrench.and.screwdriver"),
                 SettingsDirectoryItem(page: .about, title: s.tabAbout, icon: "info.circle",
                                       keywords: [s.reviewIntro, s.reviewHighlights]),

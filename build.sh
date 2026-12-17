@@ -393,6 +393,8 @@ if (( TEST )); then
         Sources/Vorssaint/Core/FinderRenameStrings.swift
         Sources/Vorssaint/Core/FinderNewFileStrings.swift
         Sources/Vorssaint/Core/FinderNewFileSupport.swift
+        Sources/Vorssaint/Core/FinderQuickActionsStrings.swift
+        Sources/Vorssaint/Core/FinderQuickActionsSupport.swift
         Sources/FinderNewFileExtension/FinderNewFileExtension.swift
         Sources/Vorssaint/Services/Finder/FinderNewFileCreator.swift
         Sources/Vorssaint/Core/CommandBarStrings.swift
@@ -690,6 +692,8 @@ swiftc -O -parse-as-library -application-extension -emit-executable \
     Sources/FinderNewFileExtension/FinderNewFileExtension.swift \
     Sources/Vorssaint/Core/FinderNewFileSupport.swift \
     Sources/Vorssaint/Core/FinderNewFileStrings.swift \
+    Sources/Vorssaint/Core/FinderQuickActionsSupport.swift \
+    Sources/Vorssaint/Core/FinderQuickActionsStrings.swift \
     -framework AppKit -framework FinderSync -Xlinker -e -Xlinker _NSExtensionMain \
     -o build/VorssaintFinderNewFile
 

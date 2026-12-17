@@ -168,6 +168,18 @@ enum SettingsSearchSupport {
             feature: .brightness)
     }
 
+    static func shortcutGuideItem(language: AppLanguage) -> SettingsSearchItem {
+        let guide = ShortcutGuideStrings.localized(language.rawValue)
+        return SettingsSearchItem(
+            id: .setting(.shortcutGuide),
+            destination: FeatureSettingsDestination(.shortcuts, sectionAnchor: .shortcutGuide),
+            title: guide.title,
+            icon: "keyboard",
+            keywords: [guide.description, guide.overviewToggle, guide.overviewCaption,
+                       guide.previewButton, "快捷键速查", "快捷键提示", "快捷键",
+                       "shortcut guide", "shortcut", "hotkey", "cheat sheet"])
+    }
+
     /// A dedicated page row wins over a generated feature row only when their
     /// IDs, full destinations, and the page's one-to-one feature mapping all
     /// agree. The winning page keeps its stable identity and presentation while

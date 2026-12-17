@@ -270,6 +270,7 @@ enum SelfUninstall {
         let id = bundleID
         UserDefaults.standard.removePersistentDomain(forName: id)
         FinderNewFileExchange.removeSnapshot()
+        FinderQuickActionExchange.removeSnapshot()
         let home = NSHomeDirectory()
         try? FileManager.default.removeItem(atPath: "\(home)/Library/Preferences/\(id).plist")
         try? FileManager.default.removeItem(atPath: "\(home)/Library/Saved Application State/\(id).savedState")

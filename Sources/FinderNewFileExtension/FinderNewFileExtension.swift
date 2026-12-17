@@ -13,9 +13,15 @@ final class FinderNewFileExtension: FIFinderSync {
         let directory: URL?
     }
 
+    private enum QuickPending {
+        case copy([URL])
+        case terminal(URL)
+    }
+
     // Finder serializes menu items. Tags survive; representedObject may not.
     // Never reuse a tag, even when old menu snapshots are discarded.
     private var actions: [Int: Action] = [:]
+    private var quickPending: [Int: QuickPending] = [:]
     private var nextTag = 1
     private var volumeWatcher: FinderNewFileVolumeWatcher?
 
@@ -40,14 +46,8 @@ final class FinderNewFileExtension: FIFinderSync {
 
     override func menu(for menuKind: FIMenuKind) -> NSMenu? {
         let controller = FIFinderSyncController.default()
-        guard let snapshot = FinderNewFileExchange.snapshot(), snapshot.enabled, !snapshot.entries.isEmpty else { return nil }
-        let directory = Self.destination(for: menuKind, snapshot: snapshot,
-                                         target: controller.targetedURL,
-                                         selection: controller.selectedItemURLs)
-        if menuKind != .toolbarItemMenu {
-            guard let directory, FinderNewFileRequest.isLocalDirectoryURL(directory) else { return nil }
-        }
-        let strings = FinderNewFileStrings.localized(snapshot.language)
+        let newFileSnapshot = FinderNewFileExchange.snapshot()
+        let quickSnapshot = FinderQuickActionExchange.snapshot()
         // Finder owns this menu and follows the Mac's appearance, not the
         // app's own light/dark preference. Finder also re-encodes extension
         // menu images and drops the template flag, so resolve the menu's
@@ -55,24 +55,158 @@ final class FinderNewFileExtension: FIFinderSync {
         let dark = NSApplication.shared.effectiveAppearance
             .bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         if actions.count > 256 { actions.removeAll() }
+        if quickPending.count > 256 { quickPending.removeAll() }
+
+        if menuKind == .toolbarItemMenu {
+            guard let snapshot = newFileSnapshot, snapshot.enabled, !snapshot.entries.isEmpty else { return nil }
+            let directory = Self.destination(for: menuKind, snapshot: snapshot,
+                                             target: controller.targetedURL,
+                                             selection: controller.selectedItemURLs)
+            return makeNewFileSubmenu(snapshot: snapshot, directory: directory, dark: dark)
+        }
+
+        var topItems: [NSMenuItem] = []
+        if let snapshot = newFileSnapshot, snapshot.enabled, !snapshot.entries.isEmpty,
+           let directory = Self.destination(for: menuKind, snapshot: snapshot,
+                                            target: controller.targetedURL,
+                                            selection: controller.selectedItemURLs),
+           FinderNewFileRequest.isLocalDirectoryURL(directory) {
+            let parent = NSMenuItem(title: FinderNewFileStrings.localized(snapshot.language).title,
+                                    action: nil, keyEquivalent: "")
+            parent.image = Self.menuImage("doc.badge.plus", dark: dark)
+            parent.submenu = makeNewFileSubmenu(snapshot: snapshot, directory: directory, dark: dark)
+            topItems.append(parent)
+        }
+        let quickItems = makeQuickActionItems(snapshot: quickSnapshot, kind: menuKind,
+                                              controller: controller, dark: dark)
+        if !quickItems.isEmpty {
+            if !topItems.isEmpty { topItems.append(.separator()) }
+            topItems.append(contentsOf: quickItems)
+        }
+        guard !topItems.isEmpty else { return nil }
+        let menu = NSMenu()
+        for item in topItems { menu.addItem(item) }
+        return menu
+    }
+
+    private func reserveTag() -> Int? {
+        guard nextTag < Int.max else { return nil }
+        defer { nextTag += 1 }
+        return nextTag
+    }
+
+    private func makeNewFileSubmenu(snapshot: FinderNewFileSnapshot, directory: URL?, dark: Bool) -> NSMenu {
         let submenu = NSMenu()
         for entry in snapshot.entries {
-            guard nextTag < Int.max else { break }
+            guard let tag = reserveTag() else { break }
             let item = NSMenuItem(title: entry.title, action: #selector(create(_:)), keyEquivalent: "")
             item.image = Self.menuImage(entry.symbol, dark: dark)
             item.target = self
-            item.tag = nextTag
-            actions[nextTag] = Action(id: entry.id, directory: directory)
-            nextTag += 1
+            item.tag = tag
+            actions[tag] = Action(id: entry.id, directory: directory)
             submenu.addItem(item)
         }
-        if menuKind == .toolbarItemMenu { return submenu }
-        let menu = NSMenu()
-        let parent = NSMenuItem(title: strings.title, action: nil, keyEquivalent: "")
-        parent.image = Self.menuImage("doc.badge.plus", dark: dark)
-        parent.submenu = submenu
-        menu.addItem(parent)
-        return menu
+        return submenu
+    }
+    private func makeQuickActionItems(snapshot: FinderQuickActionSnapshot?, kind: FIMenuKind,
+                                      controller: FIFinderSyncController, dark: Bool) -> [NSMenuItem] {
+        guard let snapshot, snapshot.enabled,
+              snapshot.terminalEnabled || snapshot.copyPathEnabled else { return [] }
+        let strings = FinderQuickActionsStrings.localized(snapshot.language)
+        let location: FinderQuickActionLocation
+        switch kind {
+        case .contextualMenuForItems: location = .items
+        case .contextualMenuForContainer: location = .container
+        case .contextualMenuForSidebar: location = .sidebar
+        default: return []
+        }
+        let target = controller.targetedURL()
+        let selection = controller.selectedItemURLs()
+        let selected = FinderQuickActionResolver.selection(location: location, target: target,
+                                                           selection: selection)
+        let isDirectory: (URL) -> Bool = { url in
+            var flag: ObjCBool = false
+            if FileManager.default.fileExists(atPath: url.path, isDirectory: &flag) { return flag.boolValue }
+            return url.hasDirectoryPath
+        }
+        let isPackage: (URL) -> Bool = { url in
+            (try? url.resourceValues(forKeys: [.isPackageKey]).isPackage) ?? false
+        }
+        var items: [NSMenuItem] = []
+        if snapshot.terminalEnabled {
+            let directories = FinderQuickActionResolver.terminalDirectories(
+                location: location, target: target, selection: selection,
+                isDirectory: isDirectory, isPackage: isPackage)
+            if !directories.isEmpty {
+                let singleFolderName: String? = {
+                    guard !selected.isContainer, selected.urls.count == 1,
+                          let url = selected.urls.first, isDirectory(url), !isPackage(url) else { return nil }
+                    return FinderQuickActionResolver.displayName(url)
+                }()
+                let title = FinderQuickActionResolver.terminalMenuTitle(
+                    directories: directories, isContainer: selected.isContainer,
+                    singleFolderName: singleFolderName, strings: strings)
+                if directories.count == 1, let directory = directories.first, let tag = reserveTag() {
+                    let item = NSMenuItem(title: title, action: #selector(openQuickTerminal(_:)),
+                                          keyEquivalent: "")
+                    item.image = Self.menuImage("terminal", dark: dark)
+                    item.target = self
+                    item.tag = tag
+                    quickPending[tag] = .terminal(directory)
+                    items.append(item)
+                } else if directories.count > 1 {
+                    let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+                    parent.image = Self.menuImage("terminal", dark: dark)
+                    let submenu = NSMenu()
+                    for directory in directories {
+                        guard let tag = reserveTag() else { break }
+                        let item = NSMenuItem(
+                            title: FinderQuickActionResolver.terminalSubmenuTitle(directory: directory,
+                                                                                  strings: strings),
+                            action: #selector(openQuickTerminal(_:)), keyEquivalent: "")
+                        item.target = self
+                        item.tag = tag
+                        quickPending[tag] = .terminal(directory)
+                        submenu.addItem(item)
+                    }
+                    parent.submenu = submenu
+                    items.append(parent)
+                }
+            }
+        }
+        if snapshot.copyPathEnabled, !selected.urls.isEmpty, let tag = reserveTag() {
+            let title = FinderQuickActionResolver.copyMenuTitle(
+                urls: selected.urls, isContainer: selected.isContainer, strings: strings)
+            let item = NSMenuItem(title: title, action: #selector(copyQuickPaths(_:)), keyEquivalent: "")
+            item.image = Self.menuImage("doc.on.doc", dark: dark)
+            item.target = self
+            item.tag = tag
+            quickPending[tag] = .copy(selected.urls)
+            items.append(item)
+        }
+        return items
+    }
+
+    @objc private func openQuickTerminal(_ item: NSMenuItem) {
+        guard case .terminal(let directory)? = quickPending.removeValue(forKey: item.tag),
+              let url = FinderQuickActionRequest(action: .openTerminal, directory: directory).url else { return }
+        let appURL = Bundle.main.bundleURL.deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        guard appURL.pathExtension == "app" else { return }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
+        configuration.addsToRecentItems = false
+        configuration.promptsUserIfNeeded = false
+        NSWorkspace.shared.open([url], withApplicationAt: appURL, configuration: configuration) { _, error in
+            if let error { NSLog("Vorssaint Finder quick action could not open its host: %@", error.localizedDescription) }
+        }
+    }
+
+    @objc private func copyQuickPaths(_ item: NSMenuItem) {
+        guard case .copy(let urls)? = quickPending.removeValue(forKey: item.tag) else { return }
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(urls.map(\.path).joined(separator: "\n"), forType: .string)
     }
 
     /// Finder stops honoring `isTemplate` when it re-encodes extension menu

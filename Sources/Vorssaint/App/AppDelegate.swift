@@ -82,6 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     func application(_ application: NSApplication, open urls: [URL]) {
         FinderNewFileService.handleOpenURLs(urls)
+        FinderQuickActionsService.handleOpenURLs(urls)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -194,6 +195,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // feature switched off in the hub never even instantiates here.
         FeatureRuntime.shared.syncAtLaunch()
         if !AppFeature.finderNewFile.isAvailable { FinderNewFileService.suspend() }
+        ShortcutGuideService.shared.start()
+        FinderQuickActionsService.syncWithPreferences()
         if AppFeature.monitorPower.isAvailable, PowerSampler.hasInternalBattery {
             MaxCapacityProbe.shared.refreshIfStale()
         }
@@ -253,6 +256,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             #if VORSSAINT_DEVELOPMENT
+            if CommandLine.arguments.contains("--open-shortcuts") {
+                SettingsRouter.shared.request(FeatureSettingsDestination(.shortcuts), replacingVisit: true)
+                self.openSettingsWindow()
+                return
+            }
+            if CommandLine.arguments.contains("--open-finder-quick-actions") {
+                SettingsRouter.shared.request(FeatureSettingsDestination(.finderQuickActions), replacingVisit: true)
+                self.openSettingsWindow()
+                return
+            }
             if CommandLine.arguments.contains("--preview-notch-tour") {
                 self.showUpdateHighlights(isReview: true)
                 return
@@ -360,6 +373,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     func applicationWillTerminate(_ notification: Notification) {
         isTerminating = true
+        ShortcutGuideService.shared.stop()
         CommandBarService.shared.restoreBorrowedInputSource()
         if AppFeature.notch.isAvailable { NotchService.shared.stop(restoreCapture: false) }
         // Quitting properly means the start worked, whenever it happened.

@@ -191,6 +191,11 @@ enum DefaultsKey {
     static let finderNewFileKinds = "finderNewFileKinds"
     static let finderNewFileCustomItems = "finderNewFileCustomItems"
     static let finderNewFileItems = "finderNewFileItems"
+    static let finderTerminalEnabled = "finderTerminalEnabled"
+    static let finderCopyPathEnabled = "finderCopyPathEnabled"
+    static let shortcutGuideEnabled = "shortcutGuideEnabled"
+    static let shortcutGuideHoldMilliseconds = "shortcutGuideHoldMilliseconds"
+    static let shortcutGuideOverviewEnabled = "shortcutGuideOverviewEnabled"
     static let diskImageInstallerTrashesDownload = "diskImageInstallerTrashesDownload"
     static let diskImageInstallerRevealsApp = "diskImageInstallerRevealsApp"
     static let finderPasteImageAsFile = "finderPasteImageAsFile"
@@ -1914,6 +1919,11 @@ enum Defaults {
         DefaultsKey.finderNewFileKinds: FinderNewFileKind.defaultSelection,
         DefaultsKey.finderNewFileCustomItems: "[]",
         DefaultsKey.finderNewFileItems: "",
+        DefaultsKey.finderTerminalEnabled: true,
+        DefaultsKey.finderCopyPathEnabled: true,
+        DefaultsKey.shortcutGuideEnabled: false,
+        DefaultsKey.shortcutGuideHoldMilliseconds: 220,
+        DefaultsKey.shortcutGuideOverviewEnabled: true,
         DefaultsKey.diskImageInstallerUseUserApplications: false,
         DefaultsKey.diskImageInstallerTrashesDownload: true,
         DefaultsKey.diskImageInstallerRevealsApp: false,

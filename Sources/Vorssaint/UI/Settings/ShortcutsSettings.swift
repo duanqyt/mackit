@@ -41,6 +41,8 @@ struct ShortcutsSettings: View {
 
     var body: some View {
         Form {
+            ShortcutGuideSettings()
+
             Section {
                 Text(l10n.s.shortcutsPageCaption)
                     .font(.caption)
