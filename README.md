@@ -12,13 +12,13 @@
   保留上游全部功能，并加入快捷键速查、Finder 右键快捷操作、系统监控一页式面板等增强与修复。
 </p>
 
-> MacKit 是一个独立的个人修改版：有自己的名称、图标、Bundle ID（`com.dphonor.mackit`）、签名身份、更新源与 Git 仓库，与上游 Vorssaint 官方无关。本仓库不提供预编译发行包。
+> MacKit 是一个独立的个人修改版：有自己的名称、图标、Bundle ID（`com.dphonor.mackit`）、签名身份、更新源与 Git 仓库，与上游 Vorssaint 官方无关。安装包从本仓库的 GitHub Releases 下载（见「安装与从源码构建」）。
 
 ## 品牌与来源
 
 - **名称**：MacKit（macOS 菜单栏工具箱），标志为粗体字母 M 与右上角的红色通知点。
 - **Bundle ID**：正式版 `com.dphonor.mackit`；开发变体 `com.dphonor.mackit.dev`；访达扩展 `com.dphonor.mackit.finder-new-file`。
-- **更新源**：本仓库 `duanqyt/mackit` 的 GitHub Releases（当前未发布正式 Release，检查更新不会有可用版本）。
+- **更新源**：本仓库 `duanqyt/mackit` 的 GitHub Releases（v3.4.7 起提供 DMG 安装包；应用内自动更新暂未接通，新版本请手动下载覆盖安装）。
 - **上游归属**：源码来自 [Vorssaint](https://github.com/vorssaint/vorssaint-utils)（GPL-3.0-or-later）。源文件头部的原始版权声明按 GPL 要求原样保留；上游的商标与品牌资产约定见 [TRADEMARKS.md](TRADEMARKS.md)。本仓库的图标与标志为独立绘制，不再使用上游品牌图形。
 
 ## 本仓库相对上游的改动
@@ -89,7 +89,20 @@
 
 ## 安装与从源码构建
 
-**要求**：Apple Silicon Mac，macOS 14 Sonoma 或更新版本；只需 Xcode Command Line Tools。
+**要求**：Apple Silicon Mac（M 系列芯片），macOS 14 Sonoma 或更新版本。
+
+### 直接下载安装（推荐）
+
+1. 到 [GitHub Releases](https://github.com/duanqyt/mackit/releases/latest) 下载 `MacKit-3.4.7.dmg`。
+2. 双击打开 DMG，把 **MacKit** 拖到旁边的 **Applications**（应用程序）文件夹。
+3. 第一次打开会提示「无法验证开发者」：打开 **系统设置 → 隐私与安全性**，往下找到 MacKit，点 **仍要打开**（需要输入开机密码）。之后就能正常双击打开了。
+4. 首次启动会进入引导，按提示打开需要的权限（辅助功能用于快捷键速查和鼠标功能，屏幕录制用于窗口缩略图）。
+
+> 安装包使用本地自签名身份 `MacKit Utils Signing`，没有 Apple 公证，所以第一次打开需要上面的「仍要打开」步骤；这一步只做一次。
+
+### 从源码构建
+
+只需 Xcode Command Line Tools。
 
 ```sh
 git clone https://github.com/duanqyt/mackit.git
@@ -98,11 +111,12 @@ cd mackit
 ./build.sh                   # 构建 Release 产物到 build/stage/MacKit.app
 ./build.sh --install         # 构建并安装到 /Applications/MacKit.app
 ./build.sh --dev --install   # 构建独立的 Developer 变体（与正式版共存）
+./Tools/make-dmg.sh          # 用已构建的 app 打包 dist/MacKit-<版本>.dmg
 ```
 
 说明：
 
-- 本仓库不发布预编译包，也不提供 Homebrew cask；请从源码构建。
+- 不提供 Homebrew cask；不想从源码构建就直接下载上面的 DMG。
 - `--install` 会用本机稳定签名身份 `MacKit Utils Signing` 签名（不存在时会自动创建），辅助功能与访达扩展权限都绑定到该签名身份。更换签名身份后如权限显示异常，可执行 `tccutil reset Accessibility com.dphonor.mackit` 后重新授权。
 - 访达扩展名为 `MacKitFinderNewFile.appex`（Bundle ID `com.dphonor.mackit.finder-new-file`）；主程序与扩展都在 `build/stage/MacKit.app` 内。
 
